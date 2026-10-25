@@ -1,0 +1,13 @@
+import {mkdir,cp,readdir,rm} from 'node:fs/promises';
+import {resolve,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const dist=resolve(root,'dist');
+if(dirname(dist)!==root)throw Error('Build directory escaped project root');
+await rm(dist,{recursive:true,force:true});
+await mkdir(resolve(dist,'server'),{recursive:true});
+await mkdir(resolve(dist,'.openai'),{recursive:true});
+for(const file of await readdir(resolve(root,'worker')))if(file.endsWith('.js'))await cp(resolve(root,'worker',file),resolve(dist,'server',file));
+await cp(resolve(root,'.openai/hosting.json'),resolve(dist,'.openai/hosting.json'));
+await cp(resolve(root,'FONT-LICENSE.txt'),resolve(dist,'FONT-LICENSE.txt'));
+console.log('Built '+dist);

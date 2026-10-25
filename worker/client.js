@@ -1,0 +1,79 @@
+import {themeClient} from './theme.js';
+// Browser-local read receipts; reading an original article link is the explicit trigger.
+const readClient = String.raw`(() => {
+  const state = JSON.parse(document.getElementById('brief-state').textContent);
+  const key = 'wb_read_v1';
+  let read = {};
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || '{}');
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) read = saved;
+    } catch (_) { /* The page still works when browser storage is restricted. */ }
+  }
+  function refresh() {
+    document.querySelectorAll('[data-unread-category]').forEach(link => {
+      const category = link.dataset.unreadCategory;
+      const count = state.stories.filter(s => (category === 'all' || s.category === category) && !Object.hasOwn(read, s.url)).length;
+      link.querySelector('[data-unread-dot]').hidden = count === 0;
+      link.querySelector('[data-unread-text]').textContent = count ? (state.lang === 'sv' ? ', ' + count + ' olästa artiklar' : ', ' + count + ' unread stories') : '';
+    });
+    document.querySelectorAll('[data-story-url]').forEach(article => {
+      article.dataset.read = Object.hasOwn(read, article.dataset.storyUrl) ? 'true' : 'false';
+    });
+  }
+  function opened(event) {
+    if (event.type === 'auxclick' && event.button !== 1) return;
+    const link = event.target.closest('a[data-read-story]');
+    if (!link) return;
+    const url = link.dataset.readStory;
+    if (!state.stories.some(s => s.url === url)) return;
+    load(); // Merge receipts from other tabs before writing.
+    read[url] = Date.now();
+    const entries = Object.entries(read).filter(([url,time]) => typeof time === 'number').sort((a,b) => b[1]-a[1]).slice(0,5000);
+    read = Object.fromEntries(entries);
+    try { localStorage.setItem(key, JSON.stringify(read)); } catch (_) {}
+    refresh();
+  }
+  function expireBreaking() {
+    const items = Array.from(document.querySelectorAll('[data-breaking-until]'));
+    items.forEach(item => { item.hidden = Date.parse(item.dataset.breakingUntil) <= Date.now(); });
+    if (items.length && items.every(item => item.hidden)) {
+      const empty = document.querySelector('[data-breaking-empty]');
+      if (empty) empty.hidden = false;
+    }
+  }
+  let lastPoll = 0;
+  async function checkEdition() {
+    expireBreaking();
+    if (document.visibilityState === 'hidden' || Date.now() - lastPoll < 60000) return;
+    lastPoll = Date.now();
+    try {
+      const response = await fetch('/api/briefing', { credentials:'same-origin', cache:'no-store' });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (!Array.isArray(data.stories) || data.updatedAt === state.updatedAt) return;
+      state.stories = data.stories.map(s => ({url:s.url,category:s.category}));
+      refresh();
+      document.getElementById('edition-update').hidden = false;
+    } catch (_) { /* Retry on the next interval without interrupting reading. */ }
+  }
+  load();
+  if(state.activeStory){read[state.activeStory]=Date.now();try{localStorage.setItem(key,JSON.stringify(read));}catch(_) {}}
+  refresh(); expireBreaking();
+  setInterval(checkEdition, 300000);
+  document.addEventListener('visibilitychange', checkEdition);
+  document.addEventListener('click', opened);
+  document.addEventListener('auxclick', opened);
+  window.addEventListener('storage', event => { if (event.key === key || event.key === null) { read={}; load(); refresh(); } });
+  window.addEventListener('pageshow', () => { read={}; load(); refresh(); });
+})();`;
+
+export const mobileDisclosures = String.raw`(() => {
+  const sections = document.querySelectorAll('[data-mobile-disclosure]');
+  if (!sections.length || !window.matchMedia) return;
+  const mobile = window.matchMedia('(max-width: 700px)');
+  const apply = () => { sections.forEach(section => { section.open = !mobile.matches; }); };
+  apply();
+  mobile.addEventListener('change', apply);
+})();`;
+export default themeClient + "\n" + readClient + "\n" + mobileDisclosures;
