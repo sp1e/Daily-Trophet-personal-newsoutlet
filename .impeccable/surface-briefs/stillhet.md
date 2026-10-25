@@ -1,13 +1,13 @@
-# Stillhet: nyhetsöversikt och artikel
+# Stillhet: news overview and article reader
 
-Mode: Read. Code-led implementation. The approved six-study prototype is a direction reference, not a pixel-perfect production comp.
+Mode: Read. Code-led implementation. The approved study provides direction rather than a pixel-perfect production specification.
 
-Selected direction: quiet Manrope typography; light #f7f8f7 and dark #141817 grounds; forest-green accent; a 195px topic rail beside a broad reading surface; two-line overview title; lead story plus supporting column; source context below headlines; no images required. På mobil (högst 700px) stänger klienten ämnesval och Breaking i native details; utan JavaScript förblir båda öppna. Ämneslänkarna radbryts när kontrollen öppnas. Översiktsrubriken är 40px/1.08. Sök/filter börjar stängd och öppnas vid aktiv sökning eller medieprofil. Sökningen behåller språk och ämne. The article reader extends the same system with a separate comparison column, stacked below the article on narrower screens.
+Use Manrope, light #f7f8f7 and dark #141817 backgrounds, a forest-green accent, and a 195px topic rail beside the reading area. The overview has a two-line title, a lead story, and a supporting column. Source context follows headlines. No images are required.
 
-User request: six different clickable designs inspired by Steve Jobs and Teenage Engineering. Confirmed choice: Stillhet. Follow-up: forts. Maintain current product behavior and editorial qualifiers. No new fact claims.
+At widths up to 700px, the client collapses Topics and Breaking into native details; both remain open without JavaScript. Topic links wrap inside the open control. The overview title uses 40px/1.08. Search starts closed and opens for an active search or profile filter. Navigation preserves language and topic. The reader uses a separate comparison column that stacks below the article on narrower screens.
 
-Implementation: worker/view.js, worker/article.js, worker/stillhet.js, worker/theme.js; embedded licensed Manrope in worker/styles.js. The existing Worker, storage identity and scheduled updates are retained.
+The owner requested six clickable designs inspired by Steve Jobs and Teenage Engineering, selected Stillhet, and authorized continuation. Preserve product behavior and editorial qualifiers. Do not introduce factual news claims through design work.
 
-Evidence: screenshots final-home and final-reader in light/dark at desktop 1440, mobile 390 and actual browser width approximately 1265. No raster assets ship in the interface. One mechanical detector pass returned no findings.
+Implementation: worker/view.js, worker/article.js, worker/stillhet.js, worker/theme.js, with licensed Manrope embedded in worker/styles.js.
 
-Slutgranskning: stillhet-finish-review.md följdes av en fix för mobilens första läsordning. stillhet-verdict.md anger ship för den avgränsade fixen, inte en ny fullständig granskning eller produktionsdriftsättning. Slutliga designtoken finns i DESIGN.md och .impeccable/design.json.
+Original review evidence includes overview and article captures in both themes at desktop 1440px, mobile 390px, and an actual browser width of approximately 1265px. A mechanical detector reported no findings. The final review prompted a mobile reading-order fix; the follow-up verdict approved that bounded fix. It was not a new full review or deployment verification. Final tokens are in DESIGN.md and .impeccable/design.json.

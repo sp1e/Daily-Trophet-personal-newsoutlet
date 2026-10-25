@@ -372,31 +372,31 @@
     "typographyMeta": {
       "display": {
         "displayName": "display",
-        "purpose": "Se Typography i DESIGN.md."
+        "purpose": "See Typography in DESIGN.md."
       },
       "display-mobile": {
         "displayName": "display-mobile",
-        "purpose": "Översiktsrubrik vid högst 700px."
+        "purpose": "Overview heading at widths up to 700px."
       },
       "headline": {
         "displayName": "headline",
-        "purpose": "Se Typography i DESIGN.md."
+        "purpose": "See Typography in DESIGN.md."
       },
       "title": {
         "displayName": "title",
-        "purpose": "Se Typography i DESIGN.md."
+        "purpose": "See Typography in DESIGN.md."
       },
       "reader-headline": {
         "displayName": "reader-headline",
-        "purpose": "Se Typography i DESIGN.md."
+        "purpose": "See Typography in DESIGN.md."
       },
       "body": {
         "displayName": "body",
-        "purpose": "Se Typography i DESIGN.md."
+        "purpose": "See Typography in DESIGN.md."
       },
       "label": {
         "displayName": "label",
-        "purpose": "Se Typography i DESIGN.md."
+        "purpose": "See Typography in DESIGN.md."
       }
     },
     "shadows": [],
@@ -404,7 +404,7 @@
       {
         "name": "anchor-scroll",
         "value": "scroll-behavior: smooth",
-        "purpose": "Ankarlänkar; auto vid prefers-reduced-motion: reduce."
+        "purpose": "Anchor links; auto when prefers-reduced-motion is reduce."
       }
     ],
     "breakpoints": [
@@ -425,7 +425,7 @@
         "value": "370px"
       }
     ],
-    "rampPolicy": "Syntetiska OKLCH-prov för panelen. Samma chroma och hue med stegvis lightness; ingår inte som implementationstoken.",
+    "rampPolicy": "Synthetic OKLCH samples for the panel, using constant chroma and hue with stepped lightness. These are not implementation tokens.",
     "sources": [
       "worker/stillhet.js",
       "worker/theme.js",
@@ -436,97 +436,97 @@
   },
   "components": [
     {
-      "name": "Originalartikel",
+      "name": "Original article",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Fylld länk till originalkällan.",
-      "html": "<div class=\"ds-root\"><a class=\"ds-primary\" href=\"#original\">Läs originalartikeln</a></div>",
+      "description": "Filled link to the original publisher.",
+      "html": "<div class=\"ds-root\"><a class=\"ds-primary\" href=\"#original\">Read the original article</a></div>",
       "css": ".ds-root{font-family:var(--sans,Manrope,sans-serif);color:var(--ink,#191b1b);background:var(--bg,#f7f8f7);line-height:1.7}.ds-primary{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 16px;border:1px solid var(--line,#c9cecd);border-radius:4px;font-size:13px;text-decoration:none;background:var(--accent,#144d38);border-color:var(--accent,#144d38);color:var(--on-accent,#fff)}.ds-primary:hover{text-decoration:underline;text-underline-offset:4px}.ds-root :focus-visible{outline:2px solid var(--focus,#006cce);outline-offset:4px}"
     },
     {
-      "name": "Sekundär artikelåtgärd",
+      "name": "Secondary article action",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Kantlinjelänk för läsarens alternativa väg.",
-      "html": "<div class=\"ds-root\"><a class=\"ds-secondary\" href=\"#summary\">Originalet låst?</a></div>",
+      "description": "Bordered link to an alternative reading path.",
+      "html": "<div class=\"ds-root\"><a class=\"ds-secondary\" href=\"#summary\">Original locked?</a></div>",
       "css": ".ds-root{font-family:var(--sans,Manrope,sans-serif);color:var(--ink,#191b1b);background:var(--bg,#f7f8f7);line-height:1.7}.ds-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 16px;border:1px solid var(--line,#c9cecd);border-radius:4px;font-size:13px;text-decoration:none;color:var(--ink,#191b1b);background:transparent}.ds-secondary:hover{text-decoration:underline;text-underline-offset:4px}.ds-root :focus-visible{outline:2px solid var(--focus,#006cce);outline-offset:4px}"
     },
     {
-      "name": "Sökfält",
+      "name": "Search field",
       "kind": "input",
       "refersTo": "input-search",
-      "description": "Sökning i den aktuella utgåvan.",
-      "html": "<div class=\"ds-root\"><label class=\"ds-label\" for=\"ds-search\">Sök i utgåvan</label><input class=\"ds-search\" id=\"ds-search\" type=\"search\" placeholder=\"Ämne eller källa\"></div>",
+      "description": "Search within the current edition.",
+      "html": "<div class=\"ds-root\"><label class=\"ds-label\" for=\"ds-search\">Search this edition</label><input class=\"ds-search\" id=\"ds-search\" type=\"search\" placeholder=\"Topic or publisher\"></div>",
       "css": ".ds-root{font-family:var(--sans,Manrope,sans-serif);color:var(--ink,#191b1b);background:var(--bg,#f7f8f7);line-height:1.7}.ds-label{display:block;font-size:12px;color:var(--soft,#545a5a)}.ds-search{font-family:var(--sans,Manrope,sans-serif);box-sizing:border-box;width:100%;min-height:44px;border:1px solid var(--line,#c9cecd);border-radius:4px;background:var(--surface,#fff);color:var(--ink,#191b1b);padding:9px 10px;font-size:12px;caret-color:var(--accent,#144d38)}.ds-search::placeholder{color:var(--soft,#545a5a);opacity:1}@media(max-width:700px){.ds-search{font-size:16px}}.ds-root :focus-visible{outline:2px solid var(--focus,#006cce);outline-offset:4px}"
     },
     {
-      "name": "Ämnesnavigation",
+      "name": "Topic navigation",
       "kind": "nav",
       "refersTo": "nav-active",
-      "description": "Aktivt ämne och länk i viloläge.",
-      "html": "<div class=\"ds-root\"><nav class=\"ds-nav\" aria-label=\"Ämnen\"><a class=\"ds-active\" href=\"#all\" aria-current=\"page\">Alla nyheter</a><a href=\"#science\">Vetenskap</a></nav></div>",
+      "description": "Active topic and inactive navigation link.",
+      "html": "<div class=\"ds-root\"><nav class=\"ds-nav\" aria-label=\"Topics\"><a class=\"ds-active\" href=\"#all\" aria-current=\"page\">All news</a><a href=\"#science\">Science</a></nav></div>",
       "css": ".ds-root{font-family:var(--sans,Manrope,sans-serif);color:var(--ink,#191b1b);background:var(--bg,#f7f8f7);line-height:1.7}.ds-nav{display:flex;flex-direction:column;gap:3px}.ds-nav a{display:flex;align-items:center;min-height:44px;padding:8px 10px;color:var(--soft,#545a5a);font-size:13px;border-radius:4px;text-decoration:none}.ds-nav a:hover{background:var(--muted,#e8ece9);color:var(--ink,#191b1b)}.ds-nav a.ds-active,.ds-nav a.ds-active:hover{background:var(--accent,#144d38);color:var(--on-accent,#fff);font-weight:600}@media(max-width:700px){.ds-nav{flex-direction:row;flex-wrap:wrap;gap:4px}.ds-nav a{font-size:12px;padding:8px}}.ds-root :focus-visible{outline:2px solid var(--focus,#006cce);outline-offset:4px}"
     },
     {
-      "name": "Medieprofil",
+      "name": "Publisher profile",
       "kind": "chip",
       "refersTo": "media-tag",
-      "description": "Neutral etikett i en utfällbar källprofil.",
-      "html": "<div class=\"ds-root\"><details class=\"ds-profile\"><summary><span class=\"ds-tag\">Medieprofil: Ej bedömd</span></summary><div class=\"ds-profile-body\">Profilen gäller mediehuset, inte artikelns tillförlitlighet.</div></details></div>",
+      "description": "Neutral label in an expandable publisher profile.",
+      "html": "<div class=\"ds-root\"><details class=\"ds-profile\"><summary><span class=\"ds-tag\">Publisher profile: Not rated</span></summary><div class=\"ds-profile-body\">The profile describes the publisher, not the reliability of this article.</div></details></div>",
       "css": ".ds-root{font-family:var(--sans,Manrope,sans-serif);color:var(--ink,#191b1b);background:var(--bg,#f7f8f7);line-height:1.7}.ds-profile summary{cursor:pointer;display:flex;align-items:center;min-height:44px;list-style:none;width:fit-content}.ds-profile summary:after{content:'+';margin-left:8px;color:var(--soft,#545a5a)}.ds-profile[open] summary:after{content:'−'}.ds-tag{padding:3px 7px;border-radius:3px;font-size:12px;line-height:1.6;background:var(--muted,#e8ece9);color:var(--soft,#545a5a)}.ds-profile-body{padding:15px 17px;background:var(--muted,#e8ece9);color:var(--soft,#545a5a);font-size:13px;border-radius:4px}.ds-root :focus-visible{outline:2px solid var(--focus,#006cce);outline-offset:4px}"
     },
     {
-      "name": "Nyhetsartikel",
+      "name": "News story",
       "kind": "card",
       "refersTo": "story",
-      "description": "Platt artikel med källuppgift; exempeltext utan nyhetspåstående.",
-      "html": "<div class=\"ds-root\"><article class=\"ds-story\"><h3><a href=\"#article\">En rubrik i nyhetsöversikten</a></h3><p class=\"ds-context\">Vetenskap</p><p class=\"ds-summary\">Här visar läsaren en kort sammanfattning av artikeln.</p><p class=\"ds-meta\">Källnamn · datum</p></article></div>",
+      "description": "Flat article with source context and illustrative text.",
+      "html": "<div class=\"ds-root\"><article class=\"ds-story\"><h3><a href=\"#article\">A headline in the news overview</a></h3><p class=\"ds-context\">Science</p><p class=\"ds-summary\">A short summary of the article appears here.</p><p class=\"ds-meta\">Publisher · date</p></article></div>",
       "css": ".ds-root{font-family:var(--sans,Manrope,sans-serif);color:var(--ink,#191b1b);background:var(--bg,#f7f8f7);line-height:1.7}.ds-story{padding:25px 0;border-bottom:1px solid var(--line,#c9cecd)}.ds-story h3{font-size:24px;font-weight:600;letter-spacing:-.035em;line-height:1.2;margin:0 0 14px;text-wrap:balance;overflow-wrap:anywhere}.ds-story a{color:inherit;text-decoration:none}.ds-story a:hover{color:var(--accent,#144d38)}.ds-context{color:var(--accent,#144d38);font-size:12px;margin:0 0 16px}.ds-summary{font-size:15px;line-height:1.8;color:var(--summary,#414a46);margin:0 0 18px;max-width:70ch}.ds-meta{font-size:12px;color:var(--soft,#545a5a)}@media(max-width:700px){.ds-story h3{font-size:25px}.ds-summary{font-size:16px}}.ds-root :focus-visible{outline:2px solid var(--focus,#006cce);outline-offset:4px}"
     },
     {
-      "name": "Sök och filtrera",
+      "name": "Search and filter",
       "kind": "custom",
       "refersTo": "filter-disclosure",
-      "description": "Native details med markerat öppet och stängt läge.",
-      "html": "<div class=\"ds-root\"><details class=\"ds-filter\"><summary>Sök och filtrera</summary><p>Här placeras sökning och medieprofilval.</p></details></div>",
+      "description": "Native details with visible open and closed states.",
+      "html": "<div class=\"ds-root\"><details class=\"ds-filter\"><summary>Search and filter</summary><p>Search and publisher-profile controls appear here.</p></details></div>",
       "css": ".ds-root{font-family:var(--sans,Manrope,sans-serif);color:var(--ink,#191b1b);background:var(--bg,#f7f8f7);line-height:1.7}.ds-filter{margin-top:28px;border-top:1px solid var(--line,#c9cecd);padding-top:12px}.ds-filter>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;color:var(--accent,#144d38);font-size:13px;list-style:none}.ds-filter>summary:after{content:'+';font-size:18px}.ds-filter[open]>summary:after{content:'−'}.ds-filter>summary:hover{text-decoration:underline;text-underline-offset:4px}.ds-filter p{font-size:12px;color:var(--soft,#545a5a)}@media(max-width:700px){.ds-filter{margin:0 0 22px;padding-top:0}}.ds-root :focus-visible{outline:2px solid var(--focus,#006cce);outline-offset:4px}"
     }
   ],
   "narrative": {
     "northStar": "Stillhet",
-    "overview": "Simon valde Stillhet bland sex klickbara studier. Den färdiga lokala implementationen använder Manrope, neutrala ytor och grön accent för att göra nyheter, källor och läsreglage lätta att skilja åt. Luft och storlek ger rubrikerna rang; tunna linjer delar innehållet.\n\nDet här dokumentet beskriver koden i worker/stillhet.js, worker/theme.js, worker/view.js, worker/article.js och worker/client.js. Den valda studien anger riktning, inte en pixelmall. Dokumentationen bekräftar ingen produktionsdriftsättning.",
+    "overview": "The owner selected Stillhet from six clickable studies. Use Manrope, neutral surfaces, and a green accent to distinguish stories, source context, and reading controls. Establish hierarchy through type size and spacing; divide content with thin rules.\n\nThis specification describes `worker/stillhet.js`, `worker/theme.js`, `worker/view.js`, `worker/article.js`, and `worker/client.js`. The selected study is a direction reference. This document alone does not verify deployment.",
     "keyCharacteristics": [
-      "Manrope i rubriker, brödtext och reglage.",
-      "Neutrala ljusa och mörka teman med grön accent.",
-      "Platta artikelytor, tunna avdelare och utfällbara fördjupningar."
+      "Manrope throughout headlines, body text, and controls.",
+      "Neutral light and dark themes with a green accent.",
+      "Flat article surfaces, thin dividers, and expandable details."
     ],
     "rules": [
       {
-        "name": "The Semantic Theme Rule",
-        "body": "Byt tema via semantiska färgvariabler så att text, linjer och reglage följer samma val.",
+        "name": "Semantic themes",
+        "body": "Use semantic color variables for text, dividers, and controls.",
         "section": "colors"
       },
       {
-        "name": "The Reading Hierarchy Rule",
-        "body": "Skilj rubrik, sammanfattning och källuppgift med typstorlek och avstånd; behåll källkontexten efter rubriken.",
+        "name": "Reading hierarchy",
+        "body": "Distinguish headlines, summaries, and source context through type size and spacing.",
         "section": "typography"
       },
       {
-        "name": "The Flat Surface Rule",
-        "body": "Använd avdelare och tonade fördjupningar för den befintliga artikelhierarkin.",
+        "name": "Flat surfaces",
+        "body": "Use dividing rules and tinted disclosures within the existing article hierarchy.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** använd Manrope och den befintliga rubrikhierarkin.",
-      "**Do** koppla färger till semantiska variabler i båda teman.",
-      "**Do** behåll native details och öppet HTML-utgångsläge för ämnen och Breaking.",
-      "**Do** behåll källornas metodförbehåll intill fördjupningen."
+      "Use Manrope and the existing heading hierarchy.",
+      "Use semantic colors in both themes.",
+      "Keep Topics and Breaking open in server HTML.",
+      "Retain publisher-methodology qualifiers."
     ],
     "donts": [
-      "**Don't** ersätt översiktens platta artikelytor med skuggade kort.",
-      "**Don't** återinför den äldre mobilrubriken på 54px; slutlig översiktsrubrik är 40px.",
-      "**Don't** behandla medieprofilens politiska skala som artikelns tillförlitlighet."
+      "Do not replace flat article surfaces with shadowed cards.",
+      "Do not restore the former 54px mobile heading; use 40px.",
+      "Do not treat publisher political profiles as article-reliability scores."
     ]
   }
 }

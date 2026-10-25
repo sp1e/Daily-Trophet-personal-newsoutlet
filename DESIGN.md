@@ -1,6 +1,6 @@
 ---
 name: "World Brief / Stillhet"
-description: "Nyhetsläsning med Manrope, neutrala ytor och grön accent."
+description: "News reading with Manrope, neutral surfaces, and a green accent."
 colors:
   bg: "#f7f8f7"
   surface: "#fff"
@@ -115,111 +115,63 @@ components:
 
 ## Overview
 
-**Creative North Star: "Stillhet"**
+The owner selected Stillhet from six clickable studies. Use Manrope, neutral surfaces, and a green accent to distinguish stories, source context, and reading controls. Establish hierarchy through type size and spacing; divide content with thin rules.
 
-Simon valde Stillhet bland sex klickbara studier. Den färdiga lokala implementationen använder Manrope, neutrala ytor och grön accent för att göra nyheter, källor och läsreglage lätta att skilja åt. Luft och storlek ger rubrikerna rang; tunna linjer delar innehållet.
-
-Det här dokumentet beskriver koden i worker/stillhet.js, worker/theme.js, worker/view.js, worker/article.js och worker/client.js. Den valda studien anger riktning, inte en pixelmall. Dokumentationen bekräftar ingen produktionsdriftsättning.
-
-**Key Characteristics:**
-
-- Manrope i rubriker, brödtext och reglage.
-- Neutrala ljusa och mörka teman med grön accent.
-- Platta artikelytor, tunna avdelare och utfällbara fördjupningar.
+This specification describes `worker/stillhet.js`, `worker/theme.js`, `worker/view.js`, `worker/article.js`, and `worker/client.js`. The selected study is a direction reference. This document alone does not verify deployment.
 
 ## Colors
 
-Paletten använder neutrala grågröna ytor och en grön accent. Frontmatter anger ljusvärdena samt mörka motsvarigheter med suffixet -dark; CSS byter värdena under samma semantiska variabelnamn.
+Frontmatter defines light colors and their `-dark` counterparts. CSS switches values under the same semantic variable names.
 
-### Primary
-
-Accentgrönt markerar valt ämne, läslänkar och verifierad källstatus. On-accent ger textfärgen på fyllda reglage. Focus används för den blå tangentbordsmarkeringen och har en egen ljusare mörkvariant.
-
-### Neutral
-
-Bg är sidans grund, surface används i inmatningsfält, ink i rubriker och huvudsaklig text. Soft bär metadata och hjälpinformation, summary sammanfattningar. Line delar innehåll. Muted samlar medieprofiler och fördjupningar; notice-bg markerar utgåvestatus. Selection styr markerad text.
-
-**The Semantic Theme Rule.** Byt tema via semantiska färgvariabler så att text, linjer och reglage följer samma val.
+Use `accent` for the selected topic, reading links, and verified-source status; pair filled controls with `on-accent`. `focus` supplies the blue keyboard outline. `bg` is the page ground and `surface` the input background. Use `ink` for primary text, `soft` for metadata, and `summary` for summaries. `line` separates content, `muted` groups disclosures and publisher profiles, `notice-bg` marks edition status, and `selection` colors selected text.
 
 ## Typography
 
-**Display Font:** Manrope med sans-serif som reserv.
-**Body Font:** Manrope med sans-serif som reserv.
+Manrope is embedded under its font license in `worker/styles.js`, with a sans-serif fallback. Headlines use weight 600, negative letter spacing, and balanced wrapping.
 
-Projektet bäddar in licensierad Manrope i worker/styles.js. Rubriker använder vikt 600, negativ teckenmellanrum och balanserad radbrytning. Inga separata dekorativa display- eller monospacefamiljer ingår.
+- Overview: the `display` token on desktop; 40px/1.08 at widths up to 700px, including the narrowest breakpoint.
+- Lead headline: the `headline` token; 35px up to 700px and 32px up to 370px.
+- Supporting headline: 24px on desktop and 25px on mobile.
+- Article headline: the `reader-headline` token; 36px up to 700px and 33px up to 370px.
+- Body: 15px/1.7. Overview summaries use line height 1.8; lead and mobile summaries use 16px. Article introductions use 20px/1.85, or 19px/1.85 on mobile. Longer summaries have a 70ch maximum width.
+- Metadata and controls: 12px labels; publisher names use weight 650. Dates and counts use tabular numerals.
 
-### Hierarchy
-
-- **Display:** översiktsrubriken använder display; på mobil gäller display-mobile även under den smalaste brytpunkten.
-- **Headline:** huvudartikeln i översikten använder headline. Vid högst 700px blir storleken 35px, vid högst 370px 32px.
-- **Title:** stödartiklar använder title; mobilstorleken är 25px.
-- **Reader headline:** artikelsidans rubrik använder reader-headline; vid högst 700px 36px och vid högst 370px 33px.
-- **Body:** grundtext använder body. Översiktens sammanfattningar har radavstånd 1.8; huvudartikeln och mobilens sammanfattningar använder 16px. Läsarsidans ingress använder 20px/1.85, på mobil 19px/1.85. Längre sammanfattningar begränsas till 70ch.
-- **Label:** metadata, språkval och medieprofil använder label. Källnamn får vikt 650. Tabellsiffror används för datum och antal.
-
-**The Reading Hierarchy Rule.** Skilj rubrik, sammanfattning och källuppgift med typstorlek och avstånd; behåll källkontexten efter rubriken.
+Keep source context after the headline. Distinguish headlines, summaries, and metadata through size and spacing.
 
 ## Layout
 
-Sidan har en centrerad behållare med maxbredd 1440px och 52px sidutrymme. Vid högst 1100px minskar sidutrymmet till 30px, vid 700px till 22px och vid 370px till 16px. Avstånden är situationsbundna; spacing i frontmatter samlar återkommande värden utan att införa en ny skala.
+The centered page has a 1440px maximum width and 52px side padding. Padding decreases to 30px at 1100px, 22px at 700px, and 16px at 370px.
 
-Översikten har en 195px ämneskolumn och en flexibel huvudkolumn med 66px mellanrum. Vid högst 1100px gäller 175px och 35px. Huvudnyheten och stödspalten delar läsytan i proportionen 1.5:1 med 48px mellanrum. Vid högst 850px staplas huvudnyheten över två stödartiklar; vid högst 700px blir innehållet en kolumn.
+The overview pairs a 195px topic rail with a flexible reading area, separated by 66px. At 1100px these become 175px and 35px. Lead and supporting columns use a 1.5:1 ratio and a 48px gap. At 850px the lead stacks above two supporting stories; at 700px the content uses one column.
 
-På mobil ligger ämnesval och sök/filter före översiktsrubriken. Ämnen och Breaking använder native details som klienten stänger vid högst 700px och öppnar över brytpunkten. HTML levererar dem öppna, så innehållet finns tillgängligt utan JavaScript. Användaren kan öppna dem med tangentbord eller pekdon. Byte över brytpunkten återställer deras öppna/stängda läge.
+On mobile, topic selection and search precede the overview heading. The client collapses Topics and Breaking at widths up to 700px and opens them above that breakpoint. Both arrive open in HTML for access without JavaScript. Crossing the breakpoint resets their disclosure state; readers can operate them with a keyboard or pointer.
 
-Artikelläsaren använder proportionen 1.6:1, minst 280px för källspalten och 72px mellanrum. Vid högst 850px hamnar jämförelsen under artikeln; källistan visar då två kolumner, och en vid högst 700px.
+The article reader uses a 1.6:1 ratio, a source column at least 280px wide, and a 72px gap. At 850px comparisons move below the article, with sources in two columns; at 700px sources use one column.
 
-## Elevation & Depth
+## Surfaces and motion
 
-Stillhet använder inga boxskuggor. Tunna kantlinjer, bakgrundstoner och avstånd skiljer ytor. Fokusmarkeringen är en 2px kontur med 4px avstånd. Ingen övergångsanimation ingår i komponenterna; dokumentet använder mjuk ankarscrollning och stänger av den när användaren begär minskad rörelse.
+Use thin borders, background tones, and spacing without box shadows. The focus outline is 2px with a 4px offset. Components have no transition animation. Anchor scrolling is smooth unless the reader requests reduced motion.
 
-**The Flat Surface Rule.** Använd avdelare och tonade fördjupningar för den befintliga artikelhierarkin.
-
-## Shapes
-
-Reglage, fält och fördjupningar har lätt rundade hörn enligt control. Medieprofilens etikett använder tag. Logotypens ring och olästmarkeringar är cirklar. Artiklar ligger direkt på sidans grund och skiljs åt med linjer; de har ingen omslutande kortram.
+Controls and fields use 4px corners; publisher tags use 3px corners. The logo ring and unread indicators are circular. Articles sit on the page background with dividing rules.
 
 ## Components
 
-### Buttons
+The original-article link uses a filled accent background. Secondary article actions use a transparent background and thin border. Both have a minimum height of 46px and padding of 10px 16px. Filter buttons have a 44px minimum height and switch to accent/on-accent on hover. Disabled buttons use soft/muted colors and a waiting cursor.
 
-Originalartikeln får en fylld accentlänk. Sekundära artikelåtgärder använder transparent bakgrund och en tunn kantlinje. Båda har minst 46px höjd och 10px 16px utfyllnad. Filterknappen har minst 44px höjd; vid hover byter den till accentbakgrund och on-accent-text. Global focus-visible gäller. Inaktiva knappar använder soft och muted samt väntemarkör.
+Publisher-profile tags use 3px 7px padding inside a disclosure summary with a minimum 44px target. The expanded profile uses a tinted background and 15px 17px padding. Keep methodology and assessment scope beside the profile.
 
-### Chips
+Stories contain a headline, topic and article type, summary, publisher, date, and reading links. Supporting stories use dividing rules and 26px spacing. Other lists use 25px vertical padding and a bottom rule. Source comparisons use a left border on wide screens and a top border when stacked.
 
-Medieprofilen använder en liten neutral etikett med 3px 7px utfyllnad. Etiketten ingår i en details-sammanfattning med minst 44px träffyta. Profilens fördjupning har tonad bakgrund och 15px 17px utfyllnad. Behåll metodförbehåll och omfattning för bedömningen.
+Search and profile inputs use surface/ink/line colors, 4px corners, at least 44px height, and 9px 10px padding. Their text is 12px on desktop and 16px on mobile. The filter disclosure starts closed and opens when a search or profile filter is active. GET forms retain language and topic; language and topic links retain search and profile filters.
 
-### Cards / Containers
+Topic links use 13px text, at least 44px height, and 8px 10px padding. The active topic uses accent/on-accent and weight 600. Other links use muted/ink on hover. Mobile topic links use 12px text and 8px padding, wrapping inside the open disclosure.
 
-Nyhetsartikeln består av rubrik, ämne och artikeltyp, sammanfattning, källa, datum och läslänkar. Stödartiklar skiljs med linjer och 26px avstånd. Övriga nyhetslistor använder 25px vertikal utfyllnad och bottenlinje. Källjämförelsen får en vänsterlinje på bred skärm och topplinje när den staplas.
+The theme button combines text with an inline day/night SVG and has a minimum height of 44px. `aria-pressed` indicates dark mode. The client follows system preference until the reader chooses a theme and stores explicit choices in `wb_theme_v1` where possible. Without JavaScript, the button stays hidden and the base theme is light.
 
-### Inputs / Fields
+Topics, Breaking, search, publisher profiles, and methodology use native details/summary with visible state indicators and at least 44px targets. Breaking precedes the lead story and remains visible across filters.
 
-Sökfält och medieprofilval använder surface, ink, line och control. Höjden är minst 44px och utfyllnaden 9px 10px. Texten är 12px på bred skärm och 16px på mobil. Filterkontrollen är stängd från början och öppnas när sökning eller medieprofil är aktiv. GET-formuläret behåller språk och valt ämne. Språk- och ämneslänkar behåller sökning och medieprofil.
+## Maintenance rules
 
-### Navigation
+Preserve Manrope and the current heading hierarchy. Use semantic colors in both themes. Keep Topics and Breaking open in server HTML. Retain source-methodology qualifiers beside disclosures.
 
-Ämneslänkar använder 13px text, minst 44px höjd och 8px 10px utfyllnad. Valt ämne har accentbakgrund, on-accent-text och vikt 600. Övriga länkar får muted och ink vid hover. På mobil använder länkarna 12px text och 8px utfyllnad och radbryts i den öppnade ämneskontrollen.
-
-### Theme control
-
-Temaknappen visar text och inline-SVG för dag- eller nattläge. Knappen har minst 44px höjd och aria-pressed anger aktuellt mörkt läge. Klienten läser systempreferensen när inget uttryckligt val finns, sparar valet i wb_theme_v1 när lokal lagring fungerar och följer systemändringar tills användaren väljer själv. Utan JavaScript visas inte knappen och grundtemat är ljust.
-
-### Disclosures
-
-Ämnen, Breaking, sök/filter, medieprofiler och metodnoter använder details/summary. Öppet och stängt läge har synlig indikering. Sammanfattningskontrollerna har minst 44px träffyta. Breaking ligger före huvudnyheten i översikten och visas oberoende av filter.
-
-## Do's and Don'ts
-
-### Do:
-
-- **Do** använd Manrope och den befintliga rubrikhierarkin.
-- **Do** koppla färger till semantiska variabler i båda teman.
-- **Do** behåll native details och öppet HTML-utgångsläge för ämnen och Breaking.
-- **Do** behåll källornas metodförbehåll intill fördjupningen.
-
-### Don't:
-
-- **Don't** ersätt översiktens platta artikelytor med skuggade kort.
-- **Don't** återinför den äldre mobilrubriken på 54px; slutlig översiktsrubrik är 40px.
-- **Don't** behandla medieprofilens politiska skala som artikelns tillförlitlighet.
+Keep the overview's flat article layout. The mobile overview heading is 40px; do not restore the former 54px size. Publisher political profiles describe outlets and must not imply article reliability.

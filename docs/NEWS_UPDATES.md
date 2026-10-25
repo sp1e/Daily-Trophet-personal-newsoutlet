@@ -53,11 +53,11 @@ The API validates the entire payload before writing and backs up the prior value
 
 ## Interface design
 
-The owner selected the **Tidningen / Newspaper** design: warm paper, a restrained italic masthead, large serif headlines, terracotta accents and editorial columns. The refined layout gives reporting the lead position without decorative stock graphics; methodology and access notes remain available in native disclosures. Supporting controls and metadata use a quiet sans-serif rhythm. The production UI retains all articles and the original JSON contract. Navigation order is Teknik, Vetenskap, Historia & Arkeologi, AI, Geopolitik, Krig och konflikter, Konst och kultur. Stable topic IDs are Technology=0, Science=1, AI=2, Geopolitics=3, War reports=4, Art=6 and History & Archaeology=7. Topic 5 is retired and falls back to the full overview. Links preserve language and work without JavaScript. Gaming is excluded from all new editions; do not retain its articles or reintroduce its category.
+The owner selected **Stillhet**: Manrope typography, neutral light and dark surfaces, a green accent, and a topic rail beside the reading area. See DESIGN.md for the current layout and control behavior. The production UI retains all articles and the original JSON contract. Navigation order is Teknik, Vetenskap, Historia & Arkeologi, AI, Geopolitik, Krig och konflikter, Konst och kultur. Stable topic IDs are Technology=0, Science=1, AI=2, Geopolitics=3, War reports=4, Art=6 and History & Archaeology=7. Topic 5 is retired and falls back to the full overview. Links preserve language and work without JavaScript. Gaming is excluded from all new editions; do not retain its articles or reintroduce its category.
 
 ## Read state and political filters
 
-Unread status is browser-local, keyed by the canonical original article URL. A terracotta dot appears beside a category while any current article in it has not been opened. Opening a headline/original link marks only that article read; opening a category does not mark its stories read. All stories start unread on first use. Language changes and normal edition refreshes retain read state; a newly added URL is unread. Filtering does not clear unread indicators, which reflect the full current edition. A storage event updates other tabs.
+Unread status is browser-local, keyed by the canonical original article URL. An accent-colored dot appears beside a category while any current article in it has not been opened. Opening a headline/original link marks only that article read; opening a category does not mark its stories read. All stories start unread on first use. Language changes and normal edition refreshes retain read state; a newly added URL is unread. Filtering does not clear unread indicators, which reflect the full current edition. A storage event updates other tabs.
 
 The political selector filters committed publisher-level AllSides ratings with `?leaning=left`, `lean-left`, `center`, `lean-right`, `right`, or `unknown`. It preserves topic and language. Unrated sources remain unknown. AP has only a US-politics-specific rating, so its reporting is left unclassified for the filter rather than applying that rating globally. No article-level political leaning is inferred.
 
@@ -69,7 +69,7 @@ Use at most three current stories with `breaking: true`, `breakingUntil` ISO tim
 
 While a page is open, the browser checks `/api/briefing` every five minutes and on returning to the tab. New URLs update category unread dots and reveal a link to load the new edition; the page does not jump or reload during reading. Expired Breaking items are hidden during these checks.
 
-The political filter sits beside the masthead on desktop and below it on mobile. Explanatory filter guidance is available in a native disclosure. Narrow screens use one article column, full-width filter controls with 16px select text, and generous touch targets. Keep vertical document scrolling enabled.
+The political filter shares the search disclosure in the topic navigation area. Explanatory filter guidance is available in a native disclosure. Narrow screens use one article column, full-width filter controls with 16px select text, and generous touch targets. Keep vertical document scrolling enabled.
 
 ## Same-event comparisons and open-source reading
 

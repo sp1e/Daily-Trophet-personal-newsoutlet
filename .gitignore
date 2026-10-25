@@ -2,6 +2,7 @@ dist/
 site.tar.gz
 
 node_modules/
+.wrangler/
 .env
 .env.*
 !.env.example

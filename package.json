@@ -1,9 +1,14 @@
 {
-  "name": "sites-worker-esm-starter",
+  "name": "world-brief",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "validate": "node scripts/validate-artifact.mjs"
+    "validate": "node scripts/validate-artifact.mjs",
+    "check": "node scripts/check-all.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.152.0"
   }
 }

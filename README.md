@@ -1,20 +1,20 @@
 # World Brief
 
-En tvåspråkig nyhetsöversikt med designen **Stillhet**: ämnesfilter, sökning, artikelläsning, källjämförelser och ljust/mörkt läge.
+A bilingual news reader with the **Stillhet** design: topic filters, search, article summaries, source comparisons, and light and dark themes.
 
-[Öppna den publicerade sajten](https://world-briefing-smen.chatgepetee.chatgpt.site/)
+[Current published site](https://world-briefing-smen.chatgepetee.chatgpt.site/)
 
-## Kör lokalt
+## Local preview
 
-Använd Node.js 24. Projektet har inga npm-beroenden.
+Use Node.js 24. The application has no npm runtime dependencies.
 
 ```sh
 node scripts/preview.mjs
 ```
 
-Öppna http://127.0.0.1:8770. Förhandsvisningen använder den medföljande historiska nyhetsutgåvan och lokal lagring i minnet. Den skriver inte till den publicerade sajtens lagring. En egen JSON-utgåva kan anges som första argument till skriptet.
+Open http://127.0.0.1:8770. The preview uses the bundled historical edition and in-memory storage. It does not write to production storage. Pass a JSON edition path as the first argument to preview another edition.
 
-## Bygg och kontrollera
+## Build and check
 
 ```sh
 npm run build
@@ -26,18 +26,22 @@ node scripts/check-stillhet.mjs
 node --test worker/comparison.test.mjs
 ```
 
-Bygget skriver en Worker med ES-moduler till `dist/server/`. Sajten använder R2-bindningen `BUCKET`. Skrivtoken konfigureras som en hemlighet i driftmiljön; den ingår inte i detta repo.
+The build writes an ES module Worker to `dist/server/`. The Worker requires an R2 binding named `BUCKET`. Store `BRIEFING_WRITE_TOKEN` as a runtime secret; never commit its value.
 
-## Projektfiler
+## Project files
 
-- `worker/`: server, sidmallar, klientbeteende och design.
-- `scripts/`: lokal förhandsvisning, byggning och kontroller.
-- [DESIGN.md](DESIGN.md): färger, typografi, komponenter och mobilbeteende.
-- [PRODUCT.md](PRODUCT.md): produktens syfte och avgränsningar.
-- [Nyhetsuppdatering](docs/NEWS_UPDATES.md): befintlig rutin för utgåvor, källor och sammanfattningar.
+- `worker/`: server routes, page templates, client behavior, and styles.
+- `scripts/`: local preview and project checks.
+- [DESIGN.md](DESIGN.md): visual tokens and responsive behavior.
+- [PRODUCT.md](PRODUCT.md): product scope and editorial boundaries.
+- [News updates](docs/NEWS_UPDATES.md): edition research and publication procedure.
 
-Detta repo börjar med den publicerade Stillhet-versionens källkod (Sites version 15, källcommit `65db5db0eba01fb44a5bb6c857b57d5c6bbb17ec`). Det är en separat GitHub-kopia. Push till GitHub publicerar inte sajten automatiskt; den befintliga Sites-publiceringen och nyhetsuppdateringen hanteras separat.
+This repository began with Sites version 15, native source commit `65db5db0eba01fb44a5bb6c857b57d5c6bbb17ec`. The existing chatgpt.site URL uses the Sites publishing workflow. Cloudflare deployment setup is described in [DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-## Typsnitt och nyhetsmaterial
+The Cloudflare reader mirrors the existing editorial service every five minutes. The research schedule and summary-request queue remain on Sites. Direct edition writes to the Cloudflare reader are disabled during this migration.
 
-Manrope ingår enligt SIL Open Font License; se [FONT-LICENSE.txt](FONT-LICENSE.txt). Nyhetsutgåvan i `worker/initial.js` är historiskt startmaterial, inte aktuella nyheter. Originalartiklar finns hos respektive mediehus.
+Write documentation, commit messages, and project reports in English. The product retains its English and Swedish interface and editorial content.
+
+## Fonts and news material
+
+Manrope ships under the SIL Open Font License; see [FONT-LICENSE.txt](FONT-LICENSE.txt). `worker/initial.js` contains a historical fallback edition, not current news. Original articles belong to their respective publishers.
