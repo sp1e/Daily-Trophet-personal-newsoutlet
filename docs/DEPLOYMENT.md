@@ -4,7 +4,7 @@ The target Worker is `world-brief`, with the R2 bucket `world-brief` bound as `B
 
 ## Git integration
 
-Connect `sp1e/world-brief` through Cloudflare Workers Builds with:
+The Cloudflare Workers Builds connection uses `sp1e/world-brief` with:
 
 - Production branch: `main`.
 - Root directory: repository root.
@@ -13,6 +13,12 @@ Connect `sp1e/world-brief` through Cloudflare Workers Builds with:
 - Non-production branch deployments: disabled.
 
 Cloudflare runs the checks before publishing the commit. A failed check prevents publication. GitHub Actions also runs the checks for pushes and pull requests. The Actions workflow does not deploy and requires no Cloudflare secret.
+
+Production URL: https://world-brief.simon-pn.workers.dev/
+
+The owner approved adding this repository to the existing Cloudflare GitHub app and creating the Cloudflare-managed build token `world-brief-builds`. The token remains in Cloudflare. Its account-wide permissions are broader than this Worker's requirements; review its scope if replacing it.
+
+Wrangler is pinned to 4.152.0. The Undici override pins the patched 7.30.1 release used by the development tooling. Recheck this override when upgrading Wrangler.
 
 Do not treat a local test or GitHub push as proof of publication. Check the Cloudflare build result and deployed commit, then verify the public URL and current edition.
 

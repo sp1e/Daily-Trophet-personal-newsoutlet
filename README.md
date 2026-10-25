@@ -2,7 +2,7 @@
 
 A bilingual news reader with the **Stillhet** design: topic filters, search, article summaries, source comparisons, and light and dark themes.
 
-[Current published site](https://world-briefing-smen.chatgepetee.chatgpt.site/)
+[Open World Brief](https://world-brief.simon-pn.workers.dev/?lang=en)
 
 ## Local preview
 
@@ -36,7 +36,9 @@ The build writes an ES module Worker to `dist/server/`. The Worker requires an R
 - [PRODUCT.md](PRODUCT.md): product scope and editorial boundaries.
 - [News updates](docs/NEWS_UPDATES.md): edition research and publication procedure.
 
-This repository began with Sites version 15, native source commit `65db5db0eba01fb44a5bb6c857b57d5c6bbb17ec`. The existing chatgpt.site URL uses the Sites publishing workflow. Cloudflare deployment setup is described in [DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Pushes to `main` trigger Cloudflare Workers Builds. Cloudflare runs the project checks before deploying to [world-brief.simon-pn.workers.dev](https://world-brief.simon-pn.workers.dev/?lang=en). See [DEPLOYMENT.md](docs/DEPLOYMENT.md) for configuration and recovery.
+
+This repository began with Sites version 15, native source commit `65db5db0eba01fb44a5bb6c857b57d5c6bbb17ec`. The original chatgpt.site URL remains the editorial backend and does not receive GitHub source deployments.
 
 The Cloudflare reader mirrors the existing editorial service every five minutes. The research schedule and summary-request queue remain on Sites. Direct edition writes to the Cloudflare reader are disabled during this migration.
 
