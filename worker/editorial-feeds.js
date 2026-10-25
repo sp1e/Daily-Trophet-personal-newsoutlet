@@ -40,9 +40,16 @@ export async function readBounded(response, limit) {
   return new TextDecoder().decode(out);
 }
 export function plain(html) {
-  const {document}=parseHTML('<html><body>'+String(html||'')+'</body></html>');
-  for(const el of document.querySelectorAll('script,style,nav,footer,header,aside,form'))el.remove();
-  return document.body.textContent.replace(/\s+/g,' ').trim();
+  let text=String(html||'');
+  // Feeds may wrap HTML in CDATA or encode the same markup as XML entities.
+  for(let pass=0;pass<3;pass++) {
+    const {document}=parseHTML('<html><body>'+text+'</body></html>');
+    for(const el of document.querySelectorAll('script,style,nav,footer,header,aside,form'))el.remove();
+    for(const el of document.querySelectorAll('p,li,br,div'))el.after(document.createTextNode(' '));
+    text=document.body.textContent;
+    if(!/<\/?[a-z][^>]*>|&(?:lt|gt|amp|#\d+|#x[\da-f]+);/i.test(text))break;
+  }
+  return text.replace(/\s+/g,' ').trim();
 }
 const value=v=>typeof v==='string'?v:typeof v==='number'?String(v):v?.['#text']||'';
 export function parseFeed(xml, feed, now=Date.now()) {

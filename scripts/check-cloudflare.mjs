@@ -23,6 +23,12 @@ const fetcher=async url=>{
 const parsed=parseFeed(xml(feeds[0],0),feeds[0],now);
 assert.equal(parsed.length,3);assert.match(parsed[0].title,/Publisher & story/);
 assert.ok(!parsed[0].excerpt.includes('bad()'));
+const encoded=xml(feeds[0],0).replaceAll('<![CDATA[','').replaceAll(']]>','')
+  .replaceAll('<p>','&lt;p&gt;').replaceAll('</p>','&lt;/p&gt;')
+  .replaceAll('<script>','&lt;script&gt;').replaceAll('</script>','&lt;/script&gt;');
+const encodedItems=parseFeed(encoded,feeds[0],now);
+assert.equal(encodedItems[0].excerpt,parsed[0].excerpt,'Encoded markup and CDATA must produce identical plain excerpts');
+assert.ok(!encodedItems[0].excerpt.includes('<p>'));
 assert.equal(allowedUrl('https://bbc.com.evil.test/x',feeds[0].hosts),false);
 assert.equal(allowedUrl('https://user:pass@bbc.com/x',feeds[0].hosts),false);
 assert.equal(allowedUrl('http://bbc.com/x',feeds[0].hosts),false);
