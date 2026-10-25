@@ -1,6 +1,8 @@
 # World Brief
 
-World Brief collects short news summaries and links to original articles. Readers can choose a topic, compare publishers, and find accessible alternative sources. The product supports English and Swedish.
+World Brief collects publisher headlines, short RSS excerpts, and links to original articles. Readers can choose a topic, compare publishers, and find alternative sources. The interface supports English and Swedish; new feed content stays in its source language. Existing authored summaries can remain on matching articles.
+
+Cloudflare refreshes the edition at 07:00, 12:00, and 20:00 Europe/Stockholm. RSS updates do not research full articles, assign Breaking labels, translate text, or generate expanded summaries. Summary requests enter a manual review queue without a promised response time.
 
 The owner selected Stillhet from six clickable design studies. Its design uses Manrope, open spacing, neutral backgrounds, a dark green accent, and topic navigation beside the reading area. The Steve Jobs and Teenage Engineering references guide the hierarchy and clarity of controls.
 

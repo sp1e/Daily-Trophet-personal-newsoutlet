@@ -22,15 +22,15 @@ Wrangler is pinned to 4.152.0. The Undici override pins the patched 7.30.1 relea
 
 Do not treat a local test or GitHub push as proof of publication. Check the Cloudflare build result and deployed commit, then verify the public URL and current edition.
 
-## News service during migration
+## News service
 
-The existing Sites service remains the editorial source. Its research schedule continues at 00:00, 07:00, 12:00, 16:00, and 20:00 Europe/Stockholm.
+Publisher RSS feeds are fetched by the Worker at 07:00, 12:00, and 20:00 Europe/Stockholm. Editions and the manual summary-request queue use the Cloudflare R2 bucket. No runtime call to the old Sites service remains.
 
-The Cloudflare Worker copies the public edition every five minutes. It validates the payload, rejects older editions, retains the previous payload, and keeps the last good edition on a failed sync. It uses no Sites credential. A stale notice remains available through the existing reader behavior.
+The updater validates the payload, retains the previous edition, and preserves the last good edition when feed coverage is insufficient. See [NEWS_UPDATES.md](NEWS_UPDATES.md) for source limits, status checks, and recovery data.
 
-Summary requests go to the existing editorial queue so the research schedule can process them. The adapter forwards only the article URL, without visitor cookies or authorization headers. Direct edition writes on the Cloudflare reader return 403; publish editorial data through the established Sites procedure in NEWS_UPDATES.md.
+Configure `BRIEFING_WRITE_TOKEN` using `npx wrangler secret put BRIEFING_WRITE_TOKEN`. Supply a random secret through the CLI prompt, never a tracked file. This protects manual refresh, edition publication, and queue reads. Anonymous or incorrect-token requests return 403. Public request creation only accepts articles in the current edition.
 
-This is a migration of reader hosting and source deployment. The editorial research service remains a dependency. Keep the original site and its schedule active until a separate editorial migration replaces them.
+After verifying the first Cloudflare RSS edition, pause the old Sites research task to avoid redundant work. The old public URL is a historical copy and does not receive GitHub deployments. No Workers AI binding or model key is needed.
 
 ## Local commands
 

@@ -1,38 +1,62 @@
 import assert from 'node:assert/strict';
-import { syncEdition, handleRequest, editorialOrigin } from '../worker/cloudflare.js';
+import { handleRequest } from '../worker/cloudflare.js';
+import { refreshFeeds, isRefreshHour, stockholmSlot, excerpt } from '../worker/rss-updates.js';
+import { feeds, parseFeed, allowedUrl, collectFeeds } from '../worker/editorial-feeds.js';
 import initial from '../worker/initial.js';
-
-const values = new Map();
-const env = { BUCKET: {
-  async get(key) { const value = values.get(key); return value ? { text: async () => value, json: async () => JSON.parse(value) } : null; },
-  async put(key, value) { values.set(key, value); }
+const now=Date.parse('2026-10-25T11:00:00Z');
+const data=new Map(); let revision=0, writes=0;
+const env={BRIEFING_WRITE_TOKEN:'test-only-secret',BUCKET:{
+  async get(key) { const row=data.get(key);return row?{etag:row.etag,text:async()=>row.value,json:async()=>JSON.parse(row.value)}:null; },
+  async put(key,value,options={}) {
+    const row=data.get(key);
+    if(options.onlyIf?.etagMatches&&options.onlyIf.etagMatches!==row?.etag)return null;
+    if(options.onlyIf?.etagDoesNotMatch==='*'&&row)return null;
+    const etag=String(++revision);data.set(key,{value,etag});writes++;return {etag};
+  }
 }};
-const good = async () => Response.json(initial);
-assert.equal((await syncEdition(env, good)).changed, true);
-assert.equal((await syncEdition(env, good)).changed, false);
-const before = values.get('briefing/current.json');
-await assert.rejects(syncEdition(env, async () => Response.json({ stories: [] })));
-await assert.rejects(syncEdition(env, async () => new Response('unavailable', { status: 503 })));
-await assert.rejects(syncEdition(env, async () => new Response('x'.repeat(500001))));
-assert.equal(values.get('briefing/current.json'), before);
-const newer = { ...initial, updatedAt: new Date(Date.parse(initial.updatedAt) + 1000).toISOString() };
-await syncEdition(env, async () => Response.json(newer));
-assert.equal(values.get('briefing/previous.json'), before);
-await assert.rejects(syncEdition(env, good));
-const request = new Request('https://example.com/api/comparison-request', {
-  method: 'POST', headers: { cookie: 'private=value', 'X-World-Brief-Write-Token': 'private' },
-  body: JSON.stringify({ url: initial.stories[0].url, ignored: 'value' })
-});
-const accepted = await handleRequest(request, env, async (url, options) => {
-  assert.equal(url, editorialOrigin + '/api/comparison-request');
-  assert.deepEqual(options.headers, { 'content-type': 'application/json' });
-  assert.deepEqual(JSON.parse(options.body), { url: initial.stories[0].url });
-  return Response.json({ accepted: true }, { status: 202 });
-});
-assert.equal(accepted.status, 202);
-const forbidden = await handleRequest(new Request('https://example.com/api/briefing', { method: 'PUT' }), env);
-assert.equal(forbidden.status, 403);
-const read = await handleRequest(new Request('https://example.com/api/briefing'), env);
-assert.equal(read.status, 200);
-assert.deepEqual(await read.json(), newer);
-console.log('Cloudflare adapter checks passed: validated sync, backup, failure retention, request isolation, write protection, and readback.');
+await env.BUCKET.put('briefing/current.json',JSON.stringify(initial));
+const xml=(feed,i)=>'<rss><channel>'+Array.from({length:3},(_,j)=>'<item><title>Publisher &amp; story '+i+' '+j+'</title><link>https://'+feed.hosts[0]+'/news/story-'+i+'-'+j+'</link><pubDate>'+new Date(now-3600000).toUTCString()+'</pubDate><description><![CDATA[<p>This is a publisher excerpt with enough detail to explain the headline and its source without generating any new text.</p><script>bad()</script>]]></description></item>').join('')+'</channel></rss>';
+const fetcher=async url=>{
+  const i=feeds.findIndex(f=>f.url===url);assert.notEqual(i,-1,'Only configured feeds may be fetched');
+  return new Response(xml(feeds[i],i));
+};
+const parsed=parseFeed(xml(feeds[0],0),feeds[0],now);
+assert.equal(parsed.length,3);assert.match(parsed[0].title,/Publisher & story/);
+assert.ok(!parsed[0].excerpt.includes('bad()'));
+assert.equal(allowedUrl('https://bbc.com.evil.test/x',feeds[0].hosts),false);
+assert.equal(allowedUrl('https://user:pass@bbc.com/x',feeds[0].hosts),false);
+assert.equal(allowedUrl('http://bbc.com/x',feeds[0].hosts),false);
+assert.throws(()=>parseFeed('<!DOCTYPE x><rss/>',feeds[0],now));
+assert.equal(parseFeed(xml(feeds[0],0),feeds[0],now+72*3600000).length,0);
+assert.equal(excerpt('word '.repeat(100)).split(' ').length,40);
+assert.equal(isRefreshHour(Date.parse('2026-07-01T05:00:00Z')),true);
+assert.equal(isRefreshHour(Date.parse('2026-07-01T06:00:00Z')),false);
+assert.equal(isRefreshHour(Date.parse('2026-12-01T06:00:00Z')),true);
+assert.equal(isRefreshHour(Date.parse('2026-12-01T05:00:00Z')),false);
+assert.equal(stockholmSlot(Date.parse('2026-10-25T06:00:00Z')).hour,7);
+const status=await refreshFeeds(env,fetcher,now,true);
+assert.equal(status.status,'success');assert.equal(status.aiCalls,0);
+assert.equal((await env.BUCKET.get('briefing/previous.json')).etag!==undefined,true);
+const edition=await (await env.BUCKET.get('briefing/current.json')).json();
+assert.equal(edition.mode,'rss');assert.ok(edition.stories.every(s=>s.type==='Feed item'&&!s.sv));
+assert.equal(new Set(edition.stories.map(s=>s.url)).size,edition.stories.length);
+assert.equal((await refreshFeeds(env,()=>{throw Error('Duplicate fetch');},now,true)).skipped,true);
+const current=data.get('briefing/current.json').value;
+await assert.rejects(refreshFeeds(env,async()=>new Response('unavailable',{status:503}),now+3600000));
+assert.equal(data.get('briefing/current.json').value,current);
+const hostile=await collectFeeds(async()=>new Response(null,{status:302,headers:{location:'http://127.0.0.1/private'}}),now);
+assert.equal(hostile.items.length,0);assert.equal(hostile.errors.length,feeds.length);
+const url=edition.stories[0].url;
+const savedFetch=globalThis.fetch;
+globalThis.fetch=()=>{throw Error('Queue must not make network requests');};
+try {
+  const post=()=>handleRequest(new Request('https://example.com/api/comparison-request',{method:'POST',body:JSON.stringify({url})}),env);
+  assert.equal((await post()).status,202);const count=writes;
+  assert.equal((await post()).status,202);assert.equal(writes,count);
+  const headers={'X-World-Brief-Write-Token':env.BRIEFING_WRITE_TOKEN};
+  const queue=await handleRequest(new Request('https://example.com/api/comparison-requests',{headers}),env);
+  assert.equal(queue.status,200);assert.equal((await queue.json()).requests[0].url,url);
+  assert.equal((await handleRequest(new Request('https://example.com/api/comparison-requests'),env)).status,403);
+  assert.equal((await handleRequest(new Request('https://example.com/api/editorial/refresh',{method:'POST'}),env)).status,403);
+} finally {globalThis.fetch=savedFetch;}
+console.log('RSS checks passed: feed isolation, sanitization, freshness, DST schedule, backups, failure retention, idempotency, and local authenticated request queue.');

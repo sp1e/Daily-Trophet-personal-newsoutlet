@@ -3,11 +3,11 @@ import { categories, page, unavailable } from './view.js';
 import {profiles} from './media.js';
 import {compare,planFor,validCoverage,hash} from './comparison.js';
 import {articlePage} from './article.js';
-const types = ['Reporting','Analysis','Opinion','Review','Feature','Roundup'];
+const types = ['Reporting','Analysis','Opinion','Review','Feature','Roundup','Feed item'];
 const text = (s,max=2500) => typeof s === 'string' && s.trim().length > 0 && s.length <= max;
 const date = s => typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
 const https = s => {try{return new URL(s).protocol==='https:'}catch{return false}};
-async function canWrite(request,env) {
+export async function canWrite(request,env) {
   const supplied=request.headers.get('X-World-Brief-Write-Token');
   if(!env.BRIEFING_WRITE_TOKEN || !supplied || supplied.length>256)return false;
   const encoder=new TextEncoder();

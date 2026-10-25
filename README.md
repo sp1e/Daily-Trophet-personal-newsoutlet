@@ -6,7 +6,7 @@ A bilingual news reader with the **Stillhet** design: topic filters, search, art
 
 ## Local preview
 
-Use Node.js 24. The application has no npm runtime dependencies.
+Use Node.js 24 and install the pinned dependencies with `npm ci`.
 
 ```sh
 node scripts/preview.mjs
@@ -19,11 +19,7 @@ Open http://127.0.0.1:8770. The preview uses the bundled historical edition and 
 ```sh
 npm run build
 npm run validate
-node scripts/check-behaviour.mjs
-node scripts/check-reader-features.mjs
-node scripts/check-theme.mjs
-node scripts/check-stillhet.mjs
-node --test worker/comparison.test.mjs
+node scripts/check-all.mjs
 ```
 
 The build writes an ES module Worker to `dist/server/`. The Worker requires an R2 binding named `BUCKET`. Store `BRIEFING_WRITE_TOKEN` as a runtime secret; never commit its value.
@@ -34,13 +30,13 @@ The build writes an ES module Worker to `dist/server/`. The Worker requires an R
 - `scripts/`: local preview and project checks.
 - [DESIGN.md](DESIGN.md): visual tokens and responsive behavior.
 - [PRODUCT.md](PRODUCT.md): product scope and editorial boundaries.
-- [News updates](docs/NEWS_UPDATES.md): edition research and publication procedure.
+- [News updates](docs/NEWS_UPDATES.md): RSS schedule, feed selection, and manual review queue.
 
 Pushes to `main` trigger Cloudflare Workers Builds. Cloudflare runs the project checks before deploying to [world-brief.simon-pn.workers.dev](https://world-brief.simon-pn.workers.dev/?lang=en). See [DEPLOYMENT.md](docs/DEPLOYMENT.md) for configuration and recovery.
 
-This repository began with Sites version 15, native source commit `65db5db0eba01fb44a5bb6c857b57d5c6bbb17ec`. The original chatgpt.site URL remains the editorial backend and does not receive GitHub source deployments.
+This repository began with Sites version 15, native source commit `65db5db0eba01fb44a5bb6c857b57d5c6bbb17ec`. The Cloudflare application now fetches publisher feeds and stores editions and requests in its own R2 bucket. It has no runtime dependency on Sites.
 
-The Cloudflare reader mirrors the existing editorial service every five minutes. The research schedule and summary-request queue remain on Sites. Direct edition writes to the Cloudflare reader are disabled during this migration.
+RSS editions refresh at **07:00, 12:00, and 20:00 Europe/Stockholm**, including daylight-saving changes. Headlines and short excerpts remain in their source language. No AI calls, new translations, or expanded summaries are generated. Summary requests are saved for manual review. See the public [refresh status](https://world-brief.simon-pn.workers.dev/api/editorial/status).
 
 Write documentation, commit messages, and project reports in English. The product retains its English and Swedish interface and editorial content.
 
