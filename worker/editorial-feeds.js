@@ -57,11 +57,12 @@ export function plain(html) {
 }
 const value=v=>typeof v==='string'?v:typeof v==='number'?String(v):v?.['#text']||'';
 const list=v=>v===undefined||v===null?[]:Array.isArray(v)?v:[v];
-// BBC feeds link a 240px rendition; the same path serves an 800px one.
+// BBC feeds link a 240px rendition; the same path serves an 800px one, and the
+// /images/ic/ service a 976px one at the original aspect ratio (976xn).
 // Al Jazeera share images are 1920px wide; its image service also serves an 800px one.
 function widerImage(url) {
   const u=new URL(url);
-  if(u.hostname==='ichef.bbci.co.uk')u.pathname=u.pathname.replace(/^\/ace\/(standard|ws)\/\d+\//,'/ace/$1/800/');
+  if(u.hostname==='ichef.bbci.co.uk')u.pathname=u.pathname.replace(/^\/ace\/(standard|ws)\/\d+\//,'/ace/$1/800/').replace(/^\/images\/ic\/\d+x(\d+|n)\//,'/images/ic/976xn/');
   if(u.hostname==='www.aljazeera.com'&&u.searchParams.has('resize'))u.search='?w=800';
   return u.href;
 }

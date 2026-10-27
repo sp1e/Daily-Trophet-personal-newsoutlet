@@ -59,6 +59,7 @@ assert.match(redirected.errors[0].error,/Unapproved/);assert.deepEqual(redirecte
 const bbc=feeds.find(f=>f.source==='BBC News'),guardian=feeds.find(f=>f.source==='The Guardian');
 const pictured=(feed,media)=>parseFeed('<rss><channel><item><title>Pictured story</title><link>https://'+feed.hosts[0]+'/news/pictured</link><pubDate>'+new Date(now-3600000).toUTCString()+'</pubDate><description>This is a publisher excerpt with enough detail to explain the headline and its source.</description>'+media+'</item></channel></rss>',feed,now)[0];
 assert.equal(pictured(bbc,'<media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/a.jpg"/>').image,'https://ichef.bbci.co.uk/ace/standard/800/cpsprodpb/a.jpg');
+assert.equal(pictured(bbc,'<media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/images/ic/240x135/p0pjwm9g.jpg"/>').image,'https://ichef.bbci.co.uk/images/ic/976xn/p0pjwm9g.jpg');
 const widest=pictured(guardian,'<media:content width="140" url="https://i.guim.co.uk/img/a.jpg?width=140"><media:credit>Photograph: A</media:credit></media:content><media:content width="700" url="https://i.guim.co.uk/img/a.jpg?width=700"><media:credit>Photograph: B</media:credit></media:content>');
 assert.equal(widest.image,'https://i.guim.co.uk/img/a.jpg?width=700');assert.equal(widest.imageCredit,'Photograph: B');
 for(const bad of ['https://evil.test/a.jpg','http://i.guim.co.uk/a.jpg','https://guim.co.uk.evil.test/a.jpg','javascript:alert(1)'])
