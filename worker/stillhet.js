@@ -77,6 +77,27 @@ export default `
 }
 @media(max-width:700px){#briefing{scroll-margin-top:112px}}
 
+/* Connect page: how to add the MCP server to Claude. */
+.connect{max-width:760px;padding:48px 0 72px}
+.connect h1{font-size:clamp(36px,4.2vw,58px);line-height:1.12;margin:0 0 22px}
+.connect .lead{font-size:20px;line-height:1.85;color:var(--summary);margin:0 0 30px;max-width:62ch}
+.connect section{border-top:1px solid var(--line);padding:30px 0 14px}
+.connect h2{display:block;font-size:27px;line-height:1.25;letter-spacing:-.035em;color:var(--ink);margin:0 0 14px}
+.connect p,.connect li,.connect dd{font-size:16px;line-height:1.8;max-width:70ch}
+.connect ol,.connect ul{padding-left:1.3em;margin:0 0 16px}.connect li{margin:0 0 6px}.connect li::marker{color:var(--soft)}
+.connect a{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
+.connect code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em}
+.connect pre{margin:0 0 14px;padding:14px 16px;background:var(--muted);border-radius:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.mcp-address{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 34px}
+.mcp-label{flex-basis:100%;font-size:12px;color:var(--soft)}
+.mcp-address code{padding:11px 14px;background:var(--muted);border-radius:4px;font-size:16px;overflow-wrap:anywhere}
+.mcp-copy{min-height:44px;margin:0;padding:10px 16px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}.mcp-copy:hover{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+footer a{display:inline-flex;align-items:center;min-height:44px;margin-block:-12px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}footer a:hover{text-decoration-color:var(--accent)}
+.mcp-tools{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 22px;margin:0 0 16px}
+.mcp-tools dt{font-weight:650;padding-top:2px}.mcp-tools dd{margin:0}
+@media(max-width:700px){.connect{padding:28px 0 56px}.connect h1{font-size:36px}.connect .lead{font-size:19px}.connect h2{font-size:24px}.mcp-tools{grid-template-columns:minmax(0,1fr);gap:2px}.mcp-tools dd{margin-bottom:12px}}
+@media(max-width:370px){.connect h1{font-size:33px}}
+
 /* Moving between topics slides the selected topic to its new place. */
 @media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
 .nav a.active{view-transition-name:topic-pill}

@@ -3,6 +3,8 @@ import { categories, page, unavailable } from './view.js';
 import {profiles} from './media.js';
 import {compare,planFor,validCoverage,hash} from './comparison.js';
 import {articlePage} from './article.js';
+import {mcp} from './mcp.js';
+import {connectPage} from './connect.js';
 const types = ['Reporting','Analysis','Opinion','Review','Feature','Roundup','Feed item'];
 const text = (s,max=2500) => typeof s === 'string' && s.trim().length > 0 && s.length <= max;
 const date = s => typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
@@ -38,6 +40,14 @@ async function smallBody(request,limit) {
   while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();return null;}chunks.push(value);}
   const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}return new TextDecoder().decode(bytes);
 }
+// MCP results and the connect page link the production domain, also when served from workers.dev.
+const publicOrigin=url=>['localhost','127.0.0.1','[::1]'].includes(url.hostname)?url.origin:'https://nyheter.sp1e.se';
+async function current(env) {
+  const obj=env.BUCKET?await env.BUCKET.get('briefing/current.json'):null;
+  const data=obj?await obj.json():initial;
+  if(!valid(data))throw new Error('Stored briefing failed validation');
+  return data;
+}
 export default { async fetch(request,env) {
   const path=new URL(request.url).pathname, lang=language(request);
   try {
@@ -57,13 +67,19 @@ export default { async fetch(request,env) {
       await env.BUCKET.put('briefing/current.json',next,{httpMetadata:{contentType:'application/json'}});
       return Response.json({ok:true,edition:data.edition,count:data.stories.length});
     }
+    // The MCP endpoint gets the rate limiter only, never storage or the write token.
+    if(path==='/mcp')return await mcp(request,{MCP_LIMITER:env.MCP_LIMITER},{load:()=>current(env),read:limit=>smallBody(request,limit),origin:publicOrigin(new URL(request.url))});
+    if(path==='/connect'){
+      if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed',{status:405});
+      const headers={'content-type':'text/html; charset=utf-8','content-language':lang,'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','vary':'Cookie'};
+      if(['sv','en'].includes(new URL(request.url).searchParams.get('lang')))headers['set-cookie']=`wb_lang=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure; HttpOnly`;
+      return new Response(request.method==='HEAD'?null:connectPage(lang,publicOrigin(new URL(request.url))),{headers});
+    }
     const readerPaths=['/','/api/briefing','/article','/api/compare','/api/comparison-requests','/api/comparison-request'];
     if(!readerPaths.includes(path))return new Response('Not found',{status:404});
     if(request.method!=='GET'&&request.method!=='HEAD'&&!(path==='/api/comparison-request'&&request.method==='POST'))return new Response('Method not allowed',{status:405});
     if(path==='/api/comparison-requests'&&!await canWrite(request,env))return Response.json({error:'Forbidden'},{status:403});
-    const obj=env.BUCKET?await env.BUCKET.get('briefing/current.json'):null;
-    const data=obj?await obj.json():initial;
-    if(!valid(data))throw new Error('Stored briefing failed validation');
+    const data=await current(env);
     if(path==='/api/briefing')return new Response(request.method==='HEAD'?null:JSON.stringify(data),{headers:{'content-type':'application/json','cache-control':'no-store'}});
     if(path==='/api/comparison-requests'){
       const requests=await Promise.all(data.stories.map(async s=>{const value=env.BUCKET?await env.BUCKET.get('comparison/requests/'+await hash(s.url)):null;return value?await value.json():null;}));

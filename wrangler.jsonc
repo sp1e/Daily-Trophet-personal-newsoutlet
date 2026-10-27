@@ -7,6 +7,9 @@
   "routes": [
     { "pattern": "nyheter.sp1e.se", "custom_domain": true }
   ],
+  "ratelimits": [
+    { "name": "MCP_LIMITER", "namespace_id": "4101", "simple": { "limit": 120, "period": 60 } }
+  ],
   "r2_buckets": [
     { "binding": "BUCKET", "bucket_name": "world-brief" }
   ],

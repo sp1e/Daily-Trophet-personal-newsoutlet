@@ -172,6 +172,8 @@ Topic links use 13px text, at least 44px height, and 8px 10px padding. The activ
 
 The theme button combines text with an inline day/night SVG and has a minimum height of 44px. `aria-pressed` indicates dark mode. The client follows system preference until the reader chooses a theme and stores explicit choices in `wb_theme_v1` where possible. Without JavaScript, the button stays hidden and the base theme is light.
 
+The connect page (`/connect`) uses the article reader's headline and introduction sizes in a single 760px column. The server address sits in a muted code box with a copy button that appears only when the clipboard is available. Sections are divided by rules. The footer of every page links to it; footer links are underlined in the line colour and have a 44px target.
+
 Topics, Breaking, search, publisher profiles, and methodology use native details/summary with visible state indicators and at least 44px targets. Breaking precedes the lead story and remains visible across filters.
 
 ## Maintenance rules
