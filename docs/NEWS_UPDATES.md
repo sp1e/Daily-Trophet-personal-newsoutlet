@@ -6,19 +6,41 @@ World Brief runs its RSS updater and request queue on Cloudflare Workers and R2.
 
 The edition refreshes at 07:00, 12:00, and 20:00 Europe/Stockholm. Wrangler schedules the possible UTC hours; the Worker checks Stockholm time before fetching. An R2 slot marker prevents a completed scheduled run from being repeated. Daylight-saving boundaries are covered by tests.
 
-`worker/editorial-feeds.js` lists 14 feeds from BBC News, The Guardian, Ars Technica, Science News, ARTnews, and Al Jazeera. Category labels follow the feed section. General feeds cannot reliably distinguish every topic, and this selection does not provide comprehensive coverage or balanced publisher quotas.
+`worker/editorial-feeds.js` lists 16 feeds from BBC News, The Guardian, Ars Technica, Science News, Smithsonian Magazine, Archaeology Magazine (Archaeological Institute of America), ARTnews, and Al Jazeera. Category labels follow the feed section. General feeds cannot reliably distinguish every topic, and this selection does not provide comprehensive coverage or balanced publisher quotas.
 
-Only items dated within the last 48 hours are eligible. Publisher feed timestamps determine dates. The updater removes duplicate URLs and tracking parameters, prefers specialist categories for duplicates, and selects up to 15 items per category (105 total). A refresh requires at least seven valid items from at least three publishers. Missing categories and failed feeds are disclosed in the edition's source note.
+Items dated within the last 48 hours are eligible. History & Archaeology accepts items up to seven days old: its three publishers (The Guardian, Smithsonian Magazine, Archaeology Magazine) post a few items a week, and with 48 hours the topic was often empty. `feedWindowHours` in `worker/view.js` sets the window, and an empty topic page names the window that applies to it. Publisher feed timestamps determine dates. The updater removes duplicate URLs and tracking parameters, prefers specialist categories for duplicates, and selects up to 15 items per category (105 total). A refresh requires at least seven valid items from at least three publishers. Missing categories and failed feeds are disclosed in the edition's source note.
 
 Headlines and excerpts remain in their source language. Excerpts are limited to 40 words. Entries are labelled **Feed item** and **Publisher excerpt; full article not checked**. The updater does not fetch full articles, bypass paywalls, independently verify claims, translate content, generate expanded summaries, or assign Breaking labels. Previously authored coverage is retained only when its canonical article URL remains in the edition.
 
-When a feed item carries a picture (`media:content`, `media:thumbnail` or an image enclosure), the updater keeps the widest rendition served over HTTPS from that feed's image hosts, with its credit and description when present. BBC thumbnails are widened from the 240px to the 800px rendition. Stories store these as `image`, `imageCredit` and `imageAlt`; validation accepts HTTPS picture URLs up to 1,000 characters. The ARTnews and Al Jazeera feeds carry no pictures. The reader loads pictures from the publisher's host without a referrer.
+When a feed item carries a picture (`media:content`, `media:thumbnail` or an image enclosure), the updater keeps the widest rendition served over HTTPS from that feed's image hosts, with its credit and description when present. BBC thumbnails are widened from the 240px to the 800px rendition. Stories store these as `image`, `imageCredit` and `imageAlt`; validation accepts HTTPS picture URLs up to 1,000 characters. The reader loads pictures from the publisher's host without a referrer.
+
+### Pictures from article pages
+
+The ARTnews, Al Jazeera and Archaeology Magazine feeds carry no pictures. These feeds have `pageImages: true`. After the updater selects the edition, it fetches the article page for up to 12 of their stories per refresh, three at a time, and reads the page's `og:image`:
+
+- The request uses the feed's host allowlist, redirect checks and 12-second timeout. The updater drops the query string first; Al Jazeera's `robots.txt` disallows its `traffic_source` parameter.
+- The updater reads at most 600 KB and stops at `</head>`. ARTnews pages end their head at about 450 KB.
+- The picture must come over HTTPS from the feed's image hosts. File names containing `default`, `placeholder` or `logo` are skipped, because Archaeology Magazine falls back to a house picture. Al Jazeera's 1,920px share image is requested at 800px.
+- `og:image:alt` becomes `imageAlt`. Share-image metadata carries no photographer credit, so these stories have no `imageCredit`.
+- A story keeps a picture from the previous edition with the same URL, so the updater fetches each article page once while the story stays in the edition. A failed lookup leaves the story without a picture and the next refresh tries again.
+- `editorial/status.json` reports `pageImages` with attempts, pictures found and errors. An edition with page pictures that fails validation or the size limit is published without them.
+
+Cost and rate: one refresh makes 16 feed requests plus at most 12 page requests, below the 50 subrequests Workers Free allows per invocation. Each publisher receives a handful of page requests three times a day.
+
+Robots and rights: on 2026-10-27 the `robots.txt` files of ARTnews, Al Jazeera and Archaeology Magazine allowed general crawlers on article paths. ARTnews and Al Jazeera block named AI crawlers; WorldBriefBot makes no AI calls and does not read article text. Publishers set `og:image` for link previews. World Brief shows it the way a link preview does: loaded from the publisher's host, beside the headline and a link to the article, with no stored copy.
+
+### Feeds tested and left out (2026-10-27)
+
+- Live Science archaeology: about 1.15 MB of full article text, above the 1 MB feed limit.
+- HistoryExtra: mostly quizzes and podcast episodes. History Today: mostly book reviews.
+- New Scientist and Science News archaeology topics: no items in the last seven days.
+- Phys.org and ScienceDaily: press-release aggregators without their own reporting.
 
 ## Storage and failure handling
 
 - `briefing/current.json`: current public edition.
 - `briefing/previous.json`: previous edition for recovery.
-- `editorial/status.json`: last refresh result, item count, publisher count, and feed failures.
+- `editorial/status.json`: last refresh result, item count, publisher count, feed failures, and article-page picture lookups.
 - `editorial/last-slot.json`: completed scheduled slot.
 - `comparison/requests/<URL SHA-256>`: one manual review request per article.
 

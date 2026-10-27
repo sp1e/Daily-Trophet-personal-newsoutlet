@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { handleRequest } from '../worker/cloudflare.js';
 import { refreshFeeds, isRefreshHour, stockholmSlot, excerpt } from '../worker/rss-updates.js';
-import { feeds, parseFeed, allowedUrl, collectFeeds } from '../worker/editorial-feeds.js';
+import { feeds, parseFeed, allowedUrl, collectFeeds, pageImageFromHead, pageImageLimit, addPageImages } from '../worker/editorial-feeds.js';
+import { page, topicIds } from '../worker/view.js';
 import initial from '../worker/initial.js';
 const now=Date.parse('2026-10-25T11:00:00Z');
 const data=new Map(); let revision=0, writes=0;
@@ -16,9 +17,16 @@ const env={BRIEFING_WRITE_TOKEN:'test-only-secret',BUCKET:{
 }};
 await env.BUCKET.put('briefing/current.json',JSON.stringify(initial));
 const xml=(feed,i)=>'<rss><channel>'+Array.from({length:3},(_,j)=>'<item><title>Publisher &amp; story '+i+' '+j+'</title><link>https://'+feed.hosts[0]+'/news/story-'+i+'-'+j+'</link><pubDate>'+new Date(now-3600000).toUTCString()+'</pubDate>'+(j?'':'<media:thumbnail width="800" url="https://media.'+feed.imageHosts[0]+'/img/'+i+'.jpg"/>')+'<description><![CDATA[<p>This is a publisher excerpt with enough detail to explain the headline and its source without generating any new text.</p><script>bad()</script>]]></description></item>').join('')+'</channel></rss>';
+const head=(feed,path)=>'<html><head><meta property="og:image:alt" content="Alt &amp; text"><meta content="https://www.'+feed.imageHosts[0]+'/wp-content/uploads'+path+'.jpg?resize=1920%2C1440" property="og:image"></head><body>'+'x'.repeat(1000)+'</body></html>';
+const pageFetches=[];
 const fetcher=async url=>{
-  const i=feeds.findIndex(f=>f.url===url);assert.notEqual(i,-1,'Only configured feeds may be fetched');
-  return new Response(xml(feeds[i],i));
+  const i=feeds.findIndex(f=>f.url===url);
+  if(i!==-1)return new Response(xml(feeds[i],i));
+  // Article pages may be fetched only for feeds without pictures, on their own hosts and without query strings.
+  const u=new URL(url),feed=feeds.find(f=>f.pageImages&&allowedUrl(url,f.hosts));
+  assert.ok(feed,'Only configured feeds and article pages of picture-less feeds may be fetched: '+url);
+  assert.equal(u.search,'');pageFetches.push(url);
+  return new Response(head(feed,u.pathname),{headers:{'content-type':'text/html; charset=utf-8'}});
 };
 const parsed=parseFeed(xml(feeds[0],0),feeds[0],now);
 assert.equal(parsed.length,3);assert.match(parsed[0].title,/Publisher & story/);
@@ -34,6 +42,20 @@ assert.equal(allowedUrl('https://user:pass@bbc.com/x',feeds[0].hosts),false);
 assert.equal(allowedUrl('http://bbc.com/x',feeds[0].hosts),false);
 assert.throws(()=>parseFeed('<!DOCTYPE x><rss/>',feeds[0],now));
 assert.equal(parseFeed(xml(feeds[0],0),feeds[0],now+72*3600000).length,0);
+const history=feeds.filter(f=>f.category==='History & Archaeology');
+assert.ok(history.length>=3,'History & Archaeology needs more than one publisher feed');
+assert.equal(parseFeed(xml(history[0],0),history[0],now+5*24*3600000).length,3,'History & Archaeology accepts items up to seven days old');
+assert.equal(parseFeed(xml(history[0],0),history[0],now+8*24*3600000).length,0);
+const ajz=feeds.find(f=>f.source==='Al Jazeera'),artnews=feeds.find(f=>f.source==='ARTnews');
+assert.deepEqual(pageImageFromHead(head(ajz,'/a'),ajz.imageHosts),{image:'https://www.aljazeera.com/wp-content/uploads/a.jpg?w=800',imageAlt:'Alt & text'});
+assert.equal(pageImageFromHead('<meta property="og:image" content="https://www.artnews.com/x.jpg?w=1024">',artnews.imageHosts).image,'https://www.artnews.com/x.jpg?w=1024');
+for(const bad of ['https://evil.test/a.jpg','http://www.artnews.com/a.jpg','https://artnews.com.evil.test/a.jpg','https://www.artnews.com/uploads/DefaultImage@2x.jpg','javascript:alert(1)'])
+  assert.equal(pageImageFromHead('<meta property="og:image" content="'+bad+'">',artnews.imageHosts).image,undefined,'Page pictures load only over HTTPS from the feed’s image hosts and skip house pictures');
+assert.deepEqual(pageImageFromHead('<meta name="description" content="none">',artnews.imageHosts),{});
+const unpictured=[{source:'ARTnews',category:'Art',url:'https://www.artnews.com/a/?x=1'},{source:'BBC News',category:'Science',url:'https://www.bbc.com/news/a'}];
+const redirected=await addPageImages(unpictured,async()=>new Response(null,{status:302,headers:{location:'https://evil.test/a'}}));
+assert.equal(redirected.attempted,1,'Only feeds without pictures fetch article pages');assert.equal(redirected.found,0);
+assert.match(redirected.errors[0].error,/Unapproved/);assert.deepEqual(redirected.stories,unpictured);
 const bbc=feeds.find(f=>f.source==='BBC News'),guardian=feeds.find(f=>f.source==='The Guardian');
 const pictured=(feed,media)=>parseFeed('<rss><channel><item><title>Pictured story</title><link>https://'+feed.hosts[0]+'/news/pictured</link><pubDate>'+new Date(now-3600000).toUTCString()+'</pubDate><description>This is a publisher excerpt with enough detail to explain the headline and its source.</description>'+media+'</item></channel></rss>',feed,now)[0];
 assert.equal(pictured(bbc,'<media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/a.jpg"/>').image,'https://ichef.bbci.co.uk/ace/standard/800/cpsprodpb/a.jpg');
@@ -56,7 +78,21 @@ const edition=await (await env.BUCKET.get('briefing/current.json')).json();
 assert.equal(edition.mode,'rss');assert.ok(edition.stories.every(s=>s.type==='Feed item'&&!s.sv));
 assert.equal(new Set(edition.stories.map(s=>s.url)).size,edition.stories.length);
 assert.ok(edition.stories.some(s=>s.image)&&edition.stories.every(s=>!s.image||feeds.some(f=>f.source===s.source&&allowedUrl(s.image,f.imageHosts))));
+assert.ok(pageFetches.length>0&&pageFetches.length<=pageImageLimit,'Article page fetches are bounded per refresh');
+assert.equal(status.pageImages.attempted,pageFetches.length);assert.equal(status.pageImages.found,pageFetches.length);
+const fromPage=edition.stories.filter(s=>s.image?.includes('/wp-content/uploads/news/'));
+assert.equal(fromPage.length,pageFetches.length);assert.ok(fromPage.every(s=>s.imageAlt==='Alt & text'&&!s.imageCredit));
+assert.equal(edition.stories.filter(s=>s.category==='History & Archaeology').length,9,'Three History & Archaeology feeds fill the topic');
 assert.equal((await refreshFeeds(env,()=>{throw Error('Duplicate fetch');},now,true)).skipped,true);
+const fetchedOnce=new Set(pageFetches);
+await refreshFeeds(env,fetcher,now+3600000);
+assert.ok(pageFetches.slice(fetchedOnce.size).every(u=>!fetchedOnce.has(u)),'Pictures found on an article page are kept, not fetched again');
+const kept=await (await env.BUCKET.get('briefing/current.json')).json();
+assert.ok(fromPage.every(s=>kept.stories.find(k=>k.url===s.url)?.image===s.image));
+const emptyHistory={...kept,stories:kept.stories.filter(s=>s.category!=='History & Archaeology')};
+assert.match(page(emptyHistory,'en',String(topicIds['History & Archaeology'])),/only include articles from the last 7 days/);
+assert.match(page(emptyHistory,'sv',String(topicIds['History & Archaeology'])),/från de senaste 7 dagarna/);
+assert.match(page({...kept,stories:kept.stories.filter(s=>s.category!=='AI')},'en',String(topicIds.AI)),/only include articles from the last 48 hours/);
 const current=data.get('briefing/current.json').value;
 await assert.rejects(refreshFeeds(env,async()=>new Response('unavailable',{status:503}),now+3600000));
 assert.equal(data.get('briefing/current.json').value,current);
@@ -75,4 +111,4 @@ try {
   assert.equal((await handleRequest(new Request('https://example.com/api/comparison-requests'),env)).status,403);
   assert.equal((await handleRequest(new Request('https://example.com/api/editorial/refresh',{method:'POST'}),env)).status,403);
 } finally {globalThis.fetch=savedFetch;}
-console.log('RSS checks passed: feed isolation, sanitization, freshness, image hosts, DST schedule, backups, failure retention, idempotency, and local authenticated request queue.');
+console.log('RSS checks passed: feed isolation, sanitization, freshness and topic windows, image hosts, bounded article-page pictures, DST schedule, backups, failure retention, idempotency, and local authenticated request queue.');

@@ -1,4 +1,4 @@
-import { collectFeeds } from './editorial-feeds.js';
+import { collectFeeds, addPageImages } from './editorial-feeds.js';
 import { valid } from './index.js';
 import { categories } from './view.js';
 
@@ -22,7 +22,9 @@ export function makeEdition(items, previous, failures, now=Date.now()) {
     const story={category:item.category,title:item.title,summary:excerpt(item.excerpt),
       source:item.source,url:item.url,date:item.date,type:'Feed item',access:'public-excerpt',
       accessSv:'Mediets flödesutdrag; hela artikeln har inte kontrollerats',feedPublishedAt:new Date(item.timestamp).toISOString()};
-    for(const key of ['image','imageCredit','imageAlt'])if(item[key])story[key]=item[key];
+    // A picture found on the article page earlier is kept, so each article page is fetched at most once.
+    const pictured=item.image?item:prior.get(item.url)?.image?prior.get(item.url):{};
+    for(const key of ['image','imageCredit','imageAlt'])if(pictured[key])story[key]=pictured[key];
     if(prior.get(item.url)?.coverage)story.coverage=prior.get(item.url).coverage;
     selected.push(story);
   }
@@ -47,7 +49,10 @@ export async function refreshFeeds(env,fetcher=fetch,now=Date.now(),scheduled=fa
   const previous=stored?await stored.json():null;
   try {
     const {items,errors}=await collectFeeds(fetcher,now);
-    const next=makeEdition(items,previous,errors,now);
+    let next=makeEdition(items,previous,errors,now);
+    const pictures=await addPageImages(next.stories,fetcher);
+    const pictured={...next,stories:pictures.stories};
+    if(valid(pictured)&&new TextEncoder().encode(JSON.stringify(pictured)).length<=500000)next=pictured;
     if(previous&&Date.parse(previous.updatedAt)>now)return {skipped:true,reason:'newer-edition'};
     if(previous)await env.BUCKET.put('briefing/previous.json',JSON.stringify(previous),metadata);
     const saved=await env.BUCKET.put('briefing/current.json',JSON.stringify(next),{
@@ -55,6 +60,7 @@ export async function refreshFeeds(env,fetcher=fetch,now=Date.now(),scheduled=fa
     if(saved===null)return {skipped:true,reason:'concurrent-update'};
     const status={mode:'rss',status:'success',updatedAt:next.updatedAt,stories:next.stories.length,
       sources:new Set(next.stories.map(s=>s.source)).size,feedErrors:errors,
+      pageImages:{attempted:pictures.attempted,found:pictures.found,errors:pictures.errors},
       schedule:'07:00, 12:00, 20:00 Europe/Stockholm',aiCalls:0};
     await env.BUCKET.put('editorial/status.json',JSON.stringify(status),metadata);
     if(scheduled)await env.BUCKET.put('editorial/last-slot.json',JSON.stringify({slot}),metadata);
