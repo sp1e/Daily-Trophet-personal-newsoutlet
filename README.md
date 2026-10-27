@@ -2,7 +2,7 @@
 
 A bilingual news reader with the **Stillhet** design: topic filters, search, article summaries, source comparisons, and light and dark themes.
 
-[Open World Brief](https://world-brief.simon-pn.workers.dev/?lang=en)
+[Open World Brief](https://nyheter.sp1e.se/?lang=en)
 
 ## Local preview
 
@@ -32,11 +32,11 @@ The build writes an ES module Worker to `dist/server/`. The Worker requires an R
 - [PRODUCT.md](PRODUCT.md): product scope and editorial boundaries.
 - [News updates](docs/NEWS_UPDATES.md): RSS schedule, feed selection, and manual review queue.
 
-Pushes to `main` trigger Cloudflare Workers Builds. Cloudflare runs the project checks before deploying to [world-brief.simon-pn.workers.dev](https://world-brief.simon-pn.workers.dev/?lang=en). See [DEPLOYMENT.md](docs/DEPLOYMENT.md) for configuration and recovery.
+Pushes to `main` trigger Cloudflare Workers Builds. Cloudflare runs the project checks before deploying to [nyheter.sp1e.se](https://nyheter.sp1e.se/?lang=en). See [DEPLOYMENT.md](docs/DEPLOYMENT.md) for configuration and recovery.
 
 This repository began with Sites version 15, native source commit `65db5db0eba01fb44a5bb6c857b57d5c6bbb17ec`. The Cloudflare application now fetches publisher feeds and stores editions and requests in its own R2 bucket. It has no runtime dependency on Sites.
 
-RSS editions refresh at **07:00, 12:00, and 20:00 Europe/Stockholm**, including daylight-saving changes. Headlines and short excerpts remain in their source language. No AI calls, new translations, or expanded summaries are generated. Summary requests are saved for manual review. See the public [refresh status](https://world-brief.simon-pn.workers.dev/api/editorial/status).
+RSS editions refresh at **07:00, 12:00, and 20:00 Europe/Stockholm**, including daylight-saving changes. Headlines and short excerpts remain in their source language. No AI calls, new translations, or expanded summaries are generated. Summary requests are saved for manual review. See the public [refresh status](https://nyheter.sp1e.se/api/editorial/status).
 
 Write documentation, commit messages, and project reports in English. The product retains its English and Swedish interface and editorial content.
 

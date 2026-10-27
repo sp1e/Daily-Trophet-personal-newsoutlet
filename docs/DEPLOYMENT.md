@@ -14,7 +14,7 @@ The Cloudflare Workers Builds connection uses `sp1e/world-brief` with:
 
 Cloudflare runs the checks before publishing the commit. A failed check prevents publication. GitHub Actions also runs the checks for pushes and pull requests. The Actions workflow does not deploy and requires no Cloudflare secret.
 
-Production URL: https://world-brief.simon-pn.workers.dev/
+Production URL: https://nyheter.sp1e.se/ (Worker custom domain in the `sp1e.se` zone, declared in `wrangler.jsonc`). The workers.dev address https://world-brief.simon-pn.workers.dev/ stays enabled as a fallback.
 
 The owner approved adding this repository to the existing Cloudflare GitHub app and creating the Cloudflare-managed build token `world-brief-builds`. The token remains in Cloudflare. Its account-wide permissions are broader than this Worker's requirements; review its scope if replacing it.
 
