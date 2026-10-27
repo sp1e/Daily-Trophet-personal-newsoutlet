@@ -37,4 +37,49 @@ export default `
  .breaking{padding-bottom:8px;margin-bottom:22px}
  .editorial-grid{margin-top:22px}
 }
+
+/* Page title with its topic drawing (worker/emblems.js). */
+.title-row{display:grid;grid-template-columns:minmax(0,auto) minmax(112px,1fr);align-items:end;column-gap:clamp(20px,3.2vw,48px);margin:0 0 32px}
+.section-title .title-row h1{margin:0}
+.story-type{color:var(--soft)}
+.topic-section{margin-top:34px}.topic-section .editorial-grid{margin-top:0}
+
+/* Publisher images: a large lead picture, wide pictures in the lower grid and thumbnails beside headlines elsewhere. */
+.story-figure{margin:0 0 20px}
+.story-media{display:block;overflow:hidden;aspect-ratio:16/9;border-radius:4px;background:var(--muted)}
+.story-media:hover{text-decoration:none}
+.story-media img,.reader-media img{display:block;width:100%;height:100%;object-fit:cover}
+.lead .story-media{aspect-ratio:3/2}
+.media-credit,.reader-media figcaption{margin-top:8px;font-size:11px;line-height:1.5;color:var(--soft)}
+/* The headline is its own formatting context, so every line keeps the width beside the thumbnail. */
+.column .has-media,.cards .has-media{display:flow-root}
+.column .has-media>.story-figure,.cards .has-media>.story-figure{float:right;width:128px;margin:5px 0 12px 22px}
+.column .has-media>h3,.cards .has-media>h3{display:flow-root}
+.column .has-media .story-media,.cards .has-media .story-media{aspect-ratio:4/3}
+.reader-media{margin:28px 0 0}
+.reader-media img{height:auto;max-height:560px;border-radius:4px;background:var(--muted)}
+:root[data-theme="dark"] .story-media img,:root[data-theme="dark"] .reader-media img{filter:brightness(.88)}
+@media(max-width:700px){
+ .title-row{grid-template-columns:minmax(0,auto) minmax(84px,1fr);column-gap:16px;margin-bottom:20px}
+ .topic-section{margin-top:26px}
+ .lower-grid .has-media{display:flow-root}
+ .column .has-media>.story-figure,.cards .has-media>.story-figure,.lower-grid .has-media>.story-figure{float:right;width:96px;margin:5px 0 10px 16px}
+ .lower-grid .has-media>h3{display:flow-root}
+ .lower-grid .has-media .story-media{aspect-ratio:4/3}
+ .reader-media{margin-top:22px}
+}
+
+/* Topic navigation stays in reach on long pages; topic links keep the page header in view. */
+.nav a,.filters button{transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+@media(min-width:701px){
+ .sidebar{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:20px 6px;margin:-20px -6px 0}
+ #briefing{scroll-margin-top:200px}
+}
+@media(max-width:700px){#briefing{scroll-margin-top:112px}}
+
+/* Moving between topics slides the selected topic to its new place. */
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+.nav a.active{view-transition-name:topic-pill}
+::view-transition-group(topic-pill){animation-duration:.34s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
 `;

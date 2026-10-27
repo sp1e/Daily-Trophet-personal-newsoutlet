@@ -16,8 +16,10 @@ assert(navigation.indexOf('Historia & Arkeologi')<navigation.indexOf('>AI<'));
 assert(!overview.includes('Gaming'));
 assert.equal((page(initial,'sv','5').match(/<section id="topic-/g)||[]).length,categories.length);
 const legacy=structuredClone(initial);legacy.stories.forEach(s=>delete s.sv);assert(valid(legacy));
-for(const mutate of [d=>d.edition='2026-02-30',d=>d.stories[0].url='javascript:alert(1)',d=>d.stories[0].type='Invalid',d=>d.stories[1].url=d.stories[0].url,d=>d.stories[0].sv.summary='']){const d=structuredClone(initial);mutate(d);assert(!valid(d));}
+for(const mutate of [d=>d.edition='2026-02-30',d=>d.stories[0].url='javascript:alert(1)',d=>d.stories[0].type='Invalid',d=>d.stories[1].url=d.stories[0].url,d=>d.stories[0].sv.summary='',d=>d.stories[0].image='http://i.guim.co.uk/a.jpg',d=>d.stories[0].image='not a url',d=>d.stories[0].imageCredit='']){const d=structuredClone(initial);mutate(d);assert(!valid(d));}
 assert.equal(esc('<script>"&'), '&lt;script&gt;&quot;&amp;');
+const pictured=structuredClone(initial);pictured.stories[0].image='https://i.guim.co.uk/img/a.jpg';pictured.stories[0].imageCredit='Photograph: A';assert(valid(pictured));
+assert(page(pictured,'sv').includes('referrerpolicy="no-referrer"'));
 const sv=page(initial,'sv'),en=page(initial,'en');
 assert(sv.includes('<html lang="sv">')&&en.includes('<html lang="en">'));
 assert.equal((sv.match(/<details class="more">/g)||[]).length,categories.length);
@@ -32,10 +34,18 @@ for(const language of ['sv','en'])for(let i=0;i<categories.length;i++){
   assert.equal((filtered.match(/<section id="topic-/g)||[]).length,1);
   assert.equal((filtered.match(/class="article story/g)||[]).length,initial.stories.filter(s=>s.category===categories[i]).length);
   assert(filtered.includes(`/?lang=${language==='sv'?'en':'sv'}&amp;topic=${topic}`));
+  assert(filtered.includes('data-emblem'),'Every topic page draws its emblem');
   for(const story of initial.stories.filter(s=>s.category===categories[i]))assert(filtered.includes(esc(language==='sv'?story.sv.title:story.title)));
 }
 assert.equal((page(initial,'sv','<script>').match(/<section id="topic-/g)||[]).length,categories.length);
 assert(sv.includes('class="editorial-grid"'));
+assert(sv.includes('emblem-globe'));
+const history=String(topicIds['History & Archaeology']);
+const noHistory={...initial,mode:'rss',stories:initial.stories.filter(s=>s.category!=='History & Archaeology').map(s=>({...s,source:'BBC News'}))};
+assert(page(noHistory,'sv',history).includes('inga artiklar i det här ämnet'));
+assert(page(noHistory,'en',history,null,'zzz').includes('Try another search'));
+assert(!page(noHistory,'sv').includes('nytimes.com'),'The footer lists only publishers in the edition');
+assert(page({...initial,stories:initial.stories.slice(0,1)},'sv').includes('1 artikel · 1 källa'));
 
 const entries=new Map([['briefing/current.json',JSON.stringify(legacy)]]);
 let puts=0,failAt=null;

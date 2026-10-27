@@ -12,6 +12,8 @@ Only items dated within the last 48 hours are eligible. Publisher feed timestamp
 
 Headlines and excerpts remain in their source language. Excerpts are limited to 40 words. Entries are labelled **Feed item** and **Publisher excerpt; full article not checked**. The updater does not fetch full articles, bypass paywalls, independently verify claims, translate content, generate expanded summaries, or assign Breaking labels. Previously authored coverage is retained only when its canonical article URL remains in the edition.
 
+When a feed item carries a picture (`media:content`, `media:thumbnail` or an image enclosure), the updater keeps the widest rendition served over HTTPS from that feed's image hosts, with its credit and description when present. BBC thumbnails are widened from the 240px to the 800px rendition. Stories store these as `image`, `imageCredit` and `imageAlt`; validation accepts HTTPS picture URLs up to 1,000 characters. The ARTnews and Al Jazeera feeds carry no pictures. The reader loads pictures from the publisher's host without a referrer.
+
 ## Storage and failure handling
 
 - `briefing/current.json`: current public edition.

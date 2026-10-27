@@ -22,6 +22,7 @@ export function makeEdition(items, previous, failures, now=Date.now()) {
     const story={category:item.category,title:item.title,summary:excerpt(item.excerpt),
       source:item.source,url:item.url,date:item.date,type:'Feed item',access:'public-excerpt',
       accessSv:'Mediets flödesutdrag; hela artikeln har inte kontrollerats',feedPublishedAt:new Date(item.timestamp).toISOString()};
+    for(const key of ['image','imageCredit','imageAlt'])if(item[key])story[key]=item[key];
     if(prior.get(item.url)?.coverage)story.coverage=prior.get(item.url).coverage;
     selected.push(story);
   }

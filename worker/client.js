@@ -76,4 +76,27 @@ export const mobileDisclosures = String.raw`(() => {
   apply();
   mobile.addEventListener('change', apply);
 })();`;
-export default themeClient + "\n" + readClient + "\n" + mobileDisclosures;
+// Hide a publisher image that fails to load instead of leaving an empty frame.
+export const mediaClient = String.raw`(() => {
+  const drop = img => {
+    const figure = img.closest('.story-figure, .reader-media');
+    if (!figure) return;
+    const story = figure.closest('.has-media');
+    if (story) story.classList.remove('has-media');
+    figure.remove();
+  };
+  document.addEventListener('error', event => { const target = event.target; if (target && target.tagName === 'IMG') drop(target); }, true);
+  document.querySelectorAll('.story-figure img, .reader-media img').forEach(img => { if (img.loading !== 'lazy' && img.complete && img.naturalWidth === 0) drop(img); });
+})();`;
+
+// Pointing at a finished topic drawing plays it again.
+export const emblemReplay = String.raw`(() => {
+  const art = document.querySelector('[data-emblem]');
+  if (!art || !art.getAnimations) return;
+  art.addEventListener('pointerenter', () => {
+    const animations = art.getAnimations({ subtree: true });
+    if (!animations.length || animations.some(a => a.playState === 'running')) return;
+    animations.forEach(a => { a.cancel(); a.play(); });
+  });
+})();`;
+export default themeClient + "\n" + readClient + "\n" + mobileDisclosures + "\n" + mediaClient + "\n" + emblemReplay;

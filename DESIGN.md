@@ -142,7 +142,7 @@ Keep source context after the headline. Distinguish headlines, summaries, and me
 
 The centered page has a 1440px maximum width and 52px side padding. Padding decreases to 30px at 1100px, 22px at 700px, and 16px at 370px.
 
-The overview pairs a 195px topic rail with a flexible reading area, separated by 66px. At 1100px these become 175px and 35px. Lead and supporting columns use a 1.5:1 ratio and a 48px gap. At 850px the lead stacks above two supporting stories; at 700px the content uses one column.
+The overview pairs a 195px topic rail with a flexible reading area, separated by 66px. At 1100px these become 175px and 35px. Lead and supporting columns use a 1.5:1 ratio and a 48px gap. At 850px the lead stacks above two supporting stories; at 700px the content uses one column. Above 700px the topic rail stays in view while the page scrolls. A topic page shows every article in the topic: the lead, two supporting stories and the rest in the lower grid.
 
 On mobile, topic selection and search precede the overview heading. The client collapses Topics and Breaking at widths up to 700px and opens them above that breakpoint. Both arrive open in HTML for access without JavaScript. Crossing the breakpoint resets their disclosure state; readers can operate them with a keyboard or pointer.
 
@@ -150,7 +150,9 @@ The article reader uses a 1.6:1 ratio, a source column at least 280px wide, and 
 
 ## Surfaces and motion
 
-Use thin borders, background tones, and spacing without box shadows. The focus outline is 2px with a 4px offset. Components have no transition animation. Anchor scrolling is smooth unless the reader requests reduced motion.
+Use thin borders, background tones, and spacing without box shadows. The focus outline is 2px with a 4px offset. Topic links and filter buttons change colour over 0.15 s. When the reader allows motion, moving between topics uses a cross-document view transition that slides the selected topic to its new place. Anchor scrolling is smooth unless the reader requests reduced motion.
+
+Each page title has a topic emblem from `worker/emblems.js`: a line drawing in the ink, soft, line and accent tokens. It plays once, ends within 4.5 seconds and rests on its final frame, so WCAG 2.2.2 needs no pause control. Pointing at a finished emblem plays it again. With reduced motion the final frame fades in over 0.6 s. New emblems use the shared `line`, `node`, `pulse` and `ping` helpers and keep the same time limit.
 
 Controls and fields use 4px corners; publisher tags use 3px corners. The logo ring and unread indicators are circular. Articles sit on the page background with dividing rules.
 
@@ -161,6 +163,8 @@ The original-article link uses a filled accent background. Secondary article act
 Publisher-profile tags use 3px 7px padding inside a disclosure summary with a minimum 44px target. The expanded profile uses a tinted background and 15px 17px padding. Keep methodology and assessment scope beside the profile.
 
 Stories contain a headline, topic and article type, summary, publisher, date, and reading links. Supporting stories use dividing rules and 26px spacing. Other lists use 25px vertical padding and a bottom rule. Source comparisons use a left border on wide screens and a top border when stacked.
+
+A story with a publisher picture loads it from that feed's own image host, lazily and without a referrer. The lead has a 3:2 picture with its credit. Lower-grid stories have a 16:9 picture above the headline. Supporting and section stories have a 128px 4:3 thumbnail beside the headline; on mobile it is 96px and the lower grid uses it too. A headline beside a thumbnail is its own block, so every line keeps the same width. The client removes a picture that fails to load. Topic pages hide the topic label on cards and keep the section heading for screen readers only. The footer links the publishers in the current edition.
 
 Search and profile inputs use surface/ink/line colors, 4px corners, at least 44px height, and 9px 10px padding. Their text is 12px on desktop and 16px on mobile. The filter disclosure starts closed and opens when a search or profile filter is active. GET forms retain language and topic; language and topic links retain search and profile filters.
 
