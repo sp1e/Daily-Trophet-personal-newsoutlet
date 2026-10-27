@@ -1,8 +1,8 @@
-# World Brief
+# Daily Trophet
 
 A bilingual news reader with the **Stillhet** design: topic filters, search, article summaries, source comparisons, and light and dark themes.
 
-[Open World Brief](https://nyheter.sp1e.se/?lang=en)
+[Open Daily Trophet](https://nyheter.sp1e.se/?lang=en)
 
 ## Local preview
 

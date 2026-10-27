@@ -1,5 +1,5 @@
 ---
-name: "World Brief / Stillhet"
+name: "Daily Trophet / Stillhet"
 description: "News reading with Manrope, neutral surfaces, and a green accent."
 colors:
   bg: "#f7f8f7"
@@ -111,7 +111,7 @@ components:
     textColor: "{colors.accent}"
 ---
 
-# Design System: World Brief / Stillhet
+# Design System: Daily Trophet / Stillhet
 
 ## Overview
 

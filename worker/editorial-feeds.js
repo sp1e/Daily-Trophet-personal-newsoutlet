@@ -113,7 +113,7 @@ async function fetchFixed(url, hosts, fetcher=fetch) {
   for(let i=0;i<4;i++) {
     if(!allowedUrl(current,hosts))throw Error('Unapproved source URL');
     const r=await fetcher(current,{redirect:'manual',signal:AbortSignal.timeout(12000),
-      headers:{'user-agent':'WorldBriefBot/1.0 (+https://nyheter.sp1e.se/)','accept':'application/rss+xml, application/atom+xml, text/html;q=0.9, */*;q=0.1'}});
+      headers:{'user-agent':'DailyTrophetBot/1.0 (+https://nyheter.sp1e.se/)','accept':'application/rss+xml, application/atom+xml, text/html;q=0.9, */*;q=0.1'}});
     if(r.status>=300&&r.status<400) {
       const location=r.headers.get('location');await r.body?.cancel();
       if(!location)throw Error('Missing redirect location');current=new URL(location,current).href;continue;

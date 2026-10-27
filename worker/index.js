@@ -41,7 +41,7 @@ async function smallBody(request,limit) {
 export default { async fetch(request,env) {
   const path=new URL(request.url).pathname, lang=language(request);
   try {
-    if(path==='/favicon.svg')return new Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#144d38"/><text x="8" y="46" font-family="Arial" font-weight="bold" font-size="43" fill="#ffffff">W</text></svg>',{headers:{'content-type':'image/svg+xml'}});
+    if(path==='/favicon.svg')return new Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#144d38"/><text x="32" y="46" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="40" fill="#ffffff">D</text></svg>',{headers:{'content-type':'image/svg+xml'}});
     if(path==='/api/briefing'&&request.method==='PUT') {
       if(!await canWrite(request,env))return Response.json({error:'Forbidden'},{status:403});
       if(!env.BUCKET)return Response.json({error:'Storage unavailable'},{status:503});

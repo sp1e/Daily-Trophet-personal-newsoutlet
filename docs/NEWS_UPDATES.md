@@ -1,6 +1,6 @@
 # News updates
 
-World Brief runs its RSS updater and request queue on Cloudflare Workers and R2. No Sites service or AI provider is required.
+Daily Trophet runs its RSS updater and request queue on Cloudflare Workers and R2. No Sites service or AI provider is required.
 
 ## Schedule and sources
 
@@ -27,7 +27,7 @@ The ARTnews, Al Jazeera and Archaeology Magazine feeds carry no pictures. These 
 
 Cost and rate: one refresh makes 16 feed requests plus at most 12 page requests, below the 50 subrequests Workers Free allows per invocation. Each publisher receives a handful of page requests three times a day.
 
-Robots and rights: on 2026-10-27 the `robots.txt` files of ARTnews, Al Jazeera and Archaeology Magazine allowed general crawlers on article paths. ARTnews and Al Jazeera block named AI crawlers; WorldBriefBot makes no AI calls and does not read article text. Publishers set `og:image` for link previews. World Brief shows it the way a link preview does: loaded from the publisher's host, beside the headline and a link to the article, with no stored copy.
+Robots and rights: on 2026-10-27 the `robots.txt` files of ARTnews, Al Jazeera and Archaeology Magazine allowed general crawlers on article paths. ARTnews and Al Jazeera block named AI crawlers; DailyTrophetBot makes no AI calls and does not read article text. Publishers set `og:image` for link previews. Daily Trophet shows it the way a link preview does: loaded from the publisher's host, beside the headline and a link to the article, with no stored copy.
 
 ### Feeds tested and left out (2026-10-27)
 
