@@ -92,7 +92,17 @@ export const mediaClient = String.raw`(() => {
 // Pointing at a finished topic drawing plays it again.
 export const emblemReplay = String.raw`(() => {
   const toggle = document.querySelector('[data-emblem-toggle]');
-  if (toggle) toggle.addEventListener('click', () => toggle.setAttribute('aria-pressed', String(toggle.getAttribute('aria-pressed') !== 'true')));
+  // The pause button stops both globes; the choice is kept in wb_motion_v1 where storage allows.
+  if (toggle) {
+    const root = document.documentElement;
+    if (root.dataset.motion === 'paused') toggle.setAttribute('aria-pressed', 'true');
+    toggle.addEventListener('click', () => {
+      const paused = toggle.getAttribute('aria-pressed') !== 'true';
+      toggle.setAttribute('aria-pressed', String(paused));
+      if (paused) root.dataset.motion = 'paused'; else delete root.dataset.motion;
+      try { localStorage.setItem('wb_motion_v1', paused ? 'paused' : 'running'); } catch (_) {}
+    });
+  }
   const art = document.querySelector('[data-emblem]');
   if (!art || !art.getAnimations) return;
   art.addEventListener('pointerenter', () => {
