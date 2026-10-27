@@ -40,6 +40,8 @@ for(const language of ['sv','en'])for(let i=0;i<categories.length;i++){
 assert.equal((page(initial,'sv','<script>').match(/<section id="topic-/g)||[]).length,categories.length);
 assert(sv.includes('class="editorial-grid"'));
 assert(sv.includes('emblem-globe'));
+assert(sv.includes('data-emblem-toggle aria-pressed="false" aria-label="Pausa animationen"')&&en.includes('aria-label="Pause animation"'),'The turning globe has a pause control');
+assert.equal((sv.match(/class="em-mer"/g)||[]).length,12);
 const history=String(topicIds['History & Archaeology']);
 const noHistory={...initial,mode:'rss',stories:initial.stories.filter(s=>s.category!=='History & Archaeology').map(s=>({...s,source:'BBC News'}))};
 assert(page(noHistory,'sv',history).includes('inga artiklar i det här ämnet'));

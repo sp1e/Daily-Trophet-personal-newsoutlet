@@ -91,6 +91,8 @@ export const mediaClient = String.raw`(() => {
 
 // Pointing at a finished topic drawing plays it again.
 export const emblemReplay = String.raw`(() => {
+  const toggle = document.querySelector('[data-emblem-toggle]');
+  if (toggle) toggle.addEventListener('click', () => toggle.setAttribute('aria-pressed', String(toggle.getAttribute('aria-pressed') !== 'true')));
   const art = document.querySelector('[data-emblem]');
   if (!art || !art.getAnimations) return;
   art.addEventListener('pointerenter', () => {

@@ -1,7 +1,8 @@
-// Topic emblems: line drawings beside the page title. Each plays once, ends within 4.5 s
-// (so WCAG 2.2.2 needs no pause control) and rests on its final frame, which is also the
-// static frame shown with reduced motion. Colours come from the theme tokens.
-const svg=(width,body,kind='')=>`<svg class="emblem${kind?' emblem-'+kind:''}" data-emblem viewBox="0 0 ${width} 80" width="${width}" height="80" preserveAspectRatio="xMinYMax meet" aria-hidden="true" focusable="false">${body}</svg>`;
+// Topic emblems: line drawings beside the page title. Topic drawings play once, end within
+// 4.5 s and rest on their final frame, which is also the static frame shown with reduced
+// motion. The overview globe keeps turning, so it sits in a pause button (WCAG 2.2.2).
+// Colours come from the theme tokens.
+const svg=(width,body,kind='',height=80)=>`<svg class="emblem${kind?' emblem-'+kind:''}" data-emblem viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" preserveAspectRatio="xMinYMax meet" aria-hidden="true" focusable="false">${body}</svg>`;
 const ring=(cx,cy,r)=>`M${cx-r} ${cy}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`;
 const ellipse=(rx,ry)=>`M${-rx} 0A${rx} ${ry} 0 1 0 ${rx} 0A${rx} ${ry} 0 1 0 ${-rx} 0`;
 // t = start in seconds, d = duration in seconds.
@@ -11,15 +12,25 @@ const node=(x,y,r,t,tone='ink')=>`<g class="em-pop" style="--t:${t}s"><path clas
 const dot=(x,y,r,t)=>`<circle class="em-dot em-pop" cx="${x}" cy="${y}" r="${r}" style="--t:${t}s"/>`;
 const ping=(x,y,r,t)=>`<circle class="em-ping" cx="${x}" cy="${y}" r="${r}" style="--t:${t}s"/>`;
 // A dot on an ellipse: x follows a cosine and y a sine, so the dot never leaves the orbit.
-const orbiter=(a,b,t,dur,turns)=>`<g class="em-ex" style="--a:${a}px;--t:${t}s;--d:${dur}s;--n:${turns}"><g class="em-ey" style="--b:${b}px"><circle class="em-dot em-pop" r="2.4" style="--t:${(t-.2).toFixed(2)}s"/></g></g>`;
+const orbiter=(a,b,t,dur,turns,r=2.4)=>`<g class="em-ex" style="--a:${a}px;--t:${t}s;--d:${dur}s;--n:${turns}"><g class="em-ey" style="--b:${b}px"><circle class="em-dot em-pop" r="${r}" style="--t:${(t-.2).toFixed(2)}s"/></g></g>`;
 
 const overview=()=>{
-  const half=3.4; // seconds for half a turn of the globe
-  // A negative delay starts each meridian at its own longitude; 1 + phase iterations end it there again.
-  const meridians=[0,1/3,2/3].map(phase=>`<path class="em-mer em-soft" d="${ring(0,0,30)}" style="transform:scaleX(${Math.sin(Math.PI*phase).toFixed(3)});animation-delay:${(-phase*half).toFixed(2)}s;animation-iteration-count:${(1+phase).toFixed(3)}"/>`).join('');
-  return svg(96,line(ring(48,40,30),'ink',0,1)+line('M18 40H78','soft',.35,.6)+line('M21.5 26H74.5','faint',.45,.6)+line('M21.5 54H74.5','faint',.55,.6)
-    +`<g transform="translate(48 40)"><g class="em-fade" style="--t:.5s;--d:.6s">${meridians}</g></g>`
-    +`<g transform="translate(48 40) rotate(-18)">${line(ellipse(44,10),'faint',.8,.8)}${orbiter(44,10,1.1,2.2,1)}</g>`,'globe');
+  const R=46,turn=16; // turn: seconds for one rotation
+  // Twelve meridians, 30° apart. Each is the eastern half of a circle scaled by -cos(longitude):
+  // it crosses the near side, then the far side at low opacity. A negative delay sets its longitude,
+  // and the inline pose is the reduced-motion frame.
+  const meridians=Array.from({length:12},(_,i)=>{
+    const phase=i/12,scale=-Math.cos(2*Math.PI*phase);
+    return `<path class="em-mer" d="M0 ${-R}A${R} ${R} 0 0 1 0 ${R}" style="animation-delay:${(-phase*turn).toFixed(2)}s;transform:scaleX(${scale.toFixed(3)});opacity:${phase<.5?1:.28}"/>`;
+  }).join('');
+  const parallels=[[-60,'faint'],[-30,'faint'],[0,'soft'],[30,'faint'],[60,'faint']].map(([lat,tone],i)=>{
+    const y=R*Math.sin(lat*Math.PI/180),w=R*Math.cos(lat*Math.PI/180);
+    return line(`M${(-w).toFixed(2)} ${y.toFixed(2)}H${w.toFixed(2)}`,tone,.3+i*.06,.6);
+  }).join('');
+  return svg(168,`<g transform="translate(80 60) rotate(-23.4)">${line(ring(0,0,R),'ink',0,1.1)}${parallels}`
+    +line(`M0 ${-R-8}V${-R}M0 ${R}V${R+8}`,'soft',.8,.4)
+    +`<g class="em-fade" style="--t:.6s;--d:.8s;--turn:${turn}s">${meridians}</g></g>`
+    +`<g transform="translate(80 60) rotate(-12)">${line(ellipse(70,15),'faint',.9,.9)}<g class="em-orbit" style="--d:7s;--t:1.3s">${orbiter(70,15,1.3,7,'infinite',2.8)}</g></g>`,'globe',120);
 };
 
 const technology=()=>{
@@ -97,7 +108,10 @@ const art=()=>svg(240,line('M0 4H240','faint',0,.8)+line('M0 76H240','faint',.1,
 
 // Keys follow the stable topic IDs in view.js; 'all' is the overview.
 const drawings={all:overview,Technology:technology,Science:science,'History & Archaeology':history,AI:ai,Geopolitics:geopolitics,'War reports':conflict,Art:art};
-export const emblem=topic=>drawings[topic]?.()||'';
+// The globe turns without end, so readers can pause it.
+export const emblem=(topic,l='sv')=>topic==='all'
+  ?`<button type="button" class="emblem-toggle" data-emblem-toggle aria-pressed="false" aria-label="${l==='sv'?'Pausa animationen':'Pause animation'}">${overview()}</button>`
+  :drawings[topic]?.()||'';
 
 export const emblemStyles=`
 .emblem{display:block;width:100%;max-width:300px;height:clamp(60px,6.2vw,84px);margin-bottom:4px;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;--sw:1.5;--ease:cubic-bezier(.16,1,.3,1)}
@@ -113,7 +127,11 @@ export const emblemStyles=`
 .em-die{animation:em-blink .9s ease var(--t,0s) both}
 .em-flash{animation:em-flash 1.2s ease var(--t,0s) 2 both}
 .em-dust{fill:var(--soft);opacity:0;animation:em-dust 1.2s ease-out var(--t,0s) both}
-.em-mer{transform-box:fill-box;transform-origin:center;vector-effect:non-scaling-stroke;animation:em-mer 3.4s linear both}
+.emblem .em-mer{stroke:var(--soft);stroke-width:1;vector-effect:non-scaling-stroke;transform-box:view-box;transform-origin:0 0;animation:em-mer var(--turn) linear infinite}
+.em-orbit{animation:em-behind var(--d) linear var(--t) infinite both}
+.emblem-toggle{display:block;justify-self:start;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
+.emblem-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.emblem-toggle[aria-pressed="true"] .emblem *{animation-play-state:paused}
 .em-ex{transform:translateX(calc(var(--a) * -1));animation:em-ex var(--d) linear var(--t) var(--n) both}
 .em-ey{animation:em-ey var(--d) linear var(--t) var(--n) both}
 @keyframes em-draw{from{stroke-dashoffset:1}}
@@ -124,10 +142,11 @@ export const emblemStyles=`
 @keyframes em-blink{0%{opacity:0}35%{opacity:1}55%{opacity:.35}100%{opacity:1}}
 @keyframes em-flash{0%,48%,100%{fill:var(--bg)}14%{fill:var(--accent)}}
 @keyframes em-dust{0%{opacity:0;transform:translateY(4px)}30%{opacity:.9}100%{opacity:0;transform:translateY(-9px)}}
-@keyframes em-mer{0%{transform:scaleX(0);animation-timing-function:cubic-bezier(.61,1,.88,1)}50%{transform:scaleX(1);animation-timing-function:cubic-bezier(.12,0,.39,0)}100%{transform:scaleX(0)}}
+@keyframes em-mer{0%{transform:scaleX(-1);opacity:1;animation-timing-function:cubic-bezier(.37,0,.63,1)}50%{transform:scaleX(1);opacity:1}50.01%{transform:scaleX(1);opacity:.28;animation-timing-function:cubic-bezier(.37,0,.63,1)}100%{transform:scaleX(-1);opacity:.28}}
+@keyframes em-behind{0%,44%,100%{opacity:1}52%,94%{opacity:.25}}
 @keyframes em-ex{0%,100%{transform:translateX(calc(var(--a) * -1));animation-timing-function:cubic-bezier(.37,0,.63,1)}50%{transform:translateX(var(--a));animation-timing-function:cubic-bezier(.37,0,.63,1)}}
 @keyframes em-ey{0%,50%{transform:translateY(0);animation-timing-function:cubic-bezier(.61,1,.88,1)}25%{transform:translateY(var(--b));animation-timing-function:cubic-bezier(.12,0,.39,0)}75%{transform:translateY(calc(var(--b) * -1));animation-timing-function:cubic-bezier(.12,0,.39,0)}100%{transform:translateY(0)}}
-.emblem-globe{height:clamp(84px,8.6vw,124px)}
-@media(max-width:700px){.emblem{height:46px;--sw:2.1}.emblem-globe{height:64px}}
+.emblem-globe{width:auto;max-width:none;height:clamp(108px,10.4vw,150px);aspect-ratio:168/120}
+@media(max-width:700px){.emblem{height:46px;--sw:2.1}.emblem-globe{height:86px;--sw:1.8}}
 @media(prefers-reduced-motion:reduce){.emblem *{animation:none!important}.emblem{animation:em-fade .6s ease both}}
 `;
