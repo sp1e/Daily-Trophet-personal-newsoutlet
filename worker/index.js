@@ -3,7 +3,8 @@ import { categories, page, unavailable } from './view.js';
 import {profiles} from './media.js';
 import {compare,planFor,validCoverage,hash} from './comparison.js';
 import {articlePage} from './article.js';
-import {mcp} from './mcp.js';
+import {mcp,clientKey} from './mcp.js';
+import {deepDiveRoute,deepDiveStore} from './deep-dive.js';
 import {connectPage} from './connect.js';
 const types = ['Reporting','Analysis','Opinion','Review','Feature','Roundup','Feed item'];
 const text = (s,max=2500) => typeof s === 'string' && s.trim().length > 0 && s.length <= max;
@@ -67,8 +68,9 @@ export default { async fetch(request,env) {
       await env.BUCKET.put('briefing/current.json',next,{httpMetadata:{contentType:'application/json'}});
       return Response.json({ok:true,edition:data.edition,count:data.stories.length});
     }
-    // The MCP endpoint gets the rate limiter only, never storage or the write token.
-    if(path==='/mcp')return await mcp(request,{MCP_LIMITER:env.MCP_LIMITER},{load:()=>current(env),read:limit=>smallBody(request,limit),origin:publicOrigin(new URL(request.url))});
+    // The MCP endpoint gets the rate limiter and one narrow save function for reader deep dives, never the bucket or the write token.
+    if(path==='/mcp')return await mcp(request,{MCP_LIMITER:env.MCP_LIMITER},{load:()=>current(env),read:limit=>smallBody(request,limit),origin:publicOrigin(new URL(request.url)),...(env.BUCKET?{saveDeepDive:(ticket,url,entry)=>deepDiveStore(env.BUCKET).save(ticket,url,entry)}:{})});
+    if(path==='/api/deep-dive'||path==='/api/deep-dive/ticket')return await deepDiveRoute(request,env,{load:()=>current(env),read:limit=>smallBody(request,limit),ipKey:clientKey(request.headers.get('cf-connecting-ip')||'unknown')});
     if(path==='/connect'){
       if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed',{status:405});
       const headers={'content-type':'text/html; charset=utf-8','content-language':lang,'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','vary':'Cookie'};

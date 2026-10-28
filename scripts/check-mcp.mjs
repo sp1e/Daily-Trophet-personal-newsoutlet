@@ -21,8 +21,11 @@ assert.equal(r.body.result.serverInfo.name,'daily-trophet');assert(r.body.result
 assert.equal((await rpc({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2023-01-01'}})).body.result.protocolVersion,'2025-11-25','Unknown legacy versions get the newest legacy version');
 assert.equal((await post({jsonrpc:'2.0',method:'notifications/initialized'})).status,202);
 r=await rpc({jsonrpc:'2.0',id:2,method:'tools/list'},{'mcp-protocol-version':'2025-06-18'});
-assert.deepEqual(r.body.result.tools.map(t=>t.name),['get_briefing','search_news','get_story','list_topics']);
-assert(r.body.result.tools.every(t=>t.annotations.readOnlyHint===true&&t.inputSchema.type==='object'));
+assert.deepEqual(r.body.result.tools.map(t=>t.name),['get_briefing','search_news','get_story','list_topics','save_deep_dive']);
+assert(r.body.result.tools.every(t=>t.inputSchema.type==='object'));
+// Only save_deep_dive writes, and only a reader's own deep dive (scripts/check-deep-dive.mjs).
+assert(r.body.result.tools.filter(t=>t.name!=='save_deep_dive').every(t=>t.annotations.readOnlyHint===true));
+assert.deepEqual(r.body.result.tools.at(-1).annotations,{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false});
 assert.deepEqual((await rpc({jsonrpc:'2.0',id:3,method:'ping'})).body.result,{});
 
 const call=async(name,args)=>(await rpc({jsonrpc:'2.0',id:4,method:'tools/call',params:{name,arguments:args}},{'mcp-protocol-version':'2025-11-25'})).body;
@@ -142,12 +145,12 @@ const fromLocal=JSON.parse((await viaEnv({BUCKET:bucket},'get_briefing',{limit:1
 assert(fromLocal.stories[0].readerUrl.startsWith('http://127.0.0.1:8771/article?'));
 assert((await (await worker.fetch(new Request('https://world-brief.example.workers.dev/connect?lang=en'),{BUCKET:bucket})).text()).includes(base+'/mcp'));
 
-// The MCP code never touches storage writes or the write token.
+// The MCP code never touches storage, the deep-dive store or the write token; index.js injects one save function.
 for(const file of ['worker/mcp.js','worker/connect.js']){
   const source=readFileSync(new URL('../'+file,import.meta.url),'utf8');
-  for(const banned of ['BUCKET','BRIEFING_WRITE_TOKEN','canWrite','.put('])assert(!source.includes(banned),`${file} mentions ${banned}`);
+  for(const banned of ['BUCKET','BRIEFING_WRITE_TOKEN','canWrite','.put(','deepDiveStore','.delete('])assert(!source.includes(banned),`${file} mentions ${banned}`);
 }
-assert.equal(writes,0,'MCP requests never write to storage');
+assert.equal(writes,0,'The read tools never write to storage');
 
 // The connect page explains how to add the server, in both languages, with the site's own masthead.
 const html=async path=>(await worker.fetch(new Request(base+path),{BUCKET:bucket})).text();

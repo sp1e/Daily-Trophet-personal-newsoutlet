@@ -174,6 +174,8 @@ The theme button combines text with an inline day/night SVG and has a minimum he
 
 The connect page (`/connect`) uses the article reader's headline and introduction sizes in a single 760px column. The server address sits in a muted code box with a copy button that appears only when the clipboard is available. Sections are divided by rules. The footer of every page links to it; footer links are underlined in the line colour and have a 44px target.
 
+The deep-dive section follows the open-source summary and reuses its rule, heading and status styles. Its primary link uses the accent fill and the copy button the outlined style. A saved deep dive sits under a dashed rule with a 12px soft label, a 23px heading, 18px paragraphs (17px on phones) and accent `[n]` links to a numbered source list. The task text appears in a muted pre block after a click.
+
 Breaking, search, publisher profiles, and methodology use native details/summary with visible state indicators and at least 44px targets. Breaking precedes the lead story and remains visible across filters.
 
 ## Maintenance rules

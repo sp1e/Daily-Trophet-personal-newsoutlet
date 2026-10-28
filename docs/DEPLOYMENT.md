@@ -30,7 +30,13 @@ The updater validates the payload, retains the previous edition, and preserves t
 
 Configure `BRIEFING_WRITE_TOKEN` using `npx wrangler secret put BRIEFING_WRITE_TOKEN`. Supply a random secret through the CLI prompt, never a tracked file. This protects manual refresh, edition publication, and queue reads. Anonymous or incorrect-token requests return 403. Public request creation only accepts articles in the current edition.
 
-The read-only MCP endpoint at `/mcp` needs no secret. Its `MCP_LIMITER` rate-limit binding is declared in `wrangler.jsonc` and deploys with the Worker. See [MCP.md](MCP.md).
+The MCP endpoint at `/mcp` needs no secret. Its `MCP_LIMITER` rate-limit binding is declared in `wrangler.jsonc` and deploys with the Worker. See [MCP.md](MCP.md).
+
+Reader deep dives live in R2 under `deepdives/`. The Worker deletes an expired deep dive when it is read. Expired tickets and unread deep dives stay until an R2 lifecycle rule removes them. Add the rule once, with the owner's approval:
+
+```sh
+npx wrangler r2 bucket lifecycle add world-brief deepdives-expiry deepdives/ --expire-days 8
+```
 
 After verifying the first Cloudflare RSS edition, pause the old Sites research task to avoid redundant work. The old public URL is a historical copy and does not receive GitHub deployments. No Workers AI binding or model key is needed.
 

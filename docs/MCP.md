@@ -1,6 +1,6 @@
 # MCP server
 
-Claude and other MCP clients can read the current edition at `https://nyheter.sp1e.se/mcp`. The page at [/connect](https://nyheter.sp1e.se/connect?lang=en) explains how to add it, in Swedish and English. The code is in `worker/mcp.js`; the page is in `worker/connect.js`.
+Claude, Codex and other MCP clients can read the current edition at `https://nyheter.sp1e.se/mcp`. The page at [/connect](https://nyheter.sp1e.se/connect?lang=en) explains how to add it to claude.ai, Claude Code and Codex, in Swedish and English. The code is in `worker/mcp.js`; the page is in `worker/connect.js`. The same server lets a reader's own assistant save a deep dive the reader asked for (see [Reader deep dives](#reader-deep-dives)).
 
 ## Protocol
 
@@ -11,12 +11,12 @@ The endpoint speaks Streamable HTTP and answers each POST with one JSON response
 - An unknown version returns `400` with `-32022` and the supported list. GET and DELETE return `405`. A browser GET is redirected to `/connect`.
 - Requests from a browser must come from this site, `claude.ai`, `claude.com` or `localhost`; other `Origin` values get `403`. Claude's connectors call from Anthropic's servers and send no `Origin`.
 - Bodies over 64 KB get `413`. The `MCP_LIMITER` rate-limit binding in `wrangler.jsonc` allows 120 requests a minute per IPv4 address, or per IPv6 /64 network, and Cloudflare location. If the limiter fails the request gets `503`. Without the binding, as in the local preview, there is no limit, and outside localhost the Worker logs a warning once per isolate.
-- `worker/index.js` passes the endpoint only the `MCP_LIMITER` binding, a loader for the current edition and a body reader. The endpoint never sees `BUCKET` or the write token.
+- `worker/index.js` passes the endpoint only the `MCP_LIMITER` binding, a loader for the current edition, a body reader and a `saveDeepDive(ticket, url, entry)` function. The endpoint never sees `BUCKET`, the deep-dive store or the write token.
 - Links in results point at `https://nyheter.sp1e.se`, also when the request reached the workers.dev address. The local preview links itself.
 
 ## Tools
 
-Every tool is read-only and reads `briefing/current.json` from R2. Nothing writes to storage.
+The first four tools are read-only and read `briefing/current.json` from R2. `save_deep_dive` is the only tool that stores anything, and only through the injected save function.
 
 | Tool | Arguments | Returns |
 |---|---|---|
@@ -24,18 +24,41 @@ Every tool is read-only and reads `briefing/current.json` from R2. Nothing write
 | `search_news` | `query`, `topic`, `limit` (1–50, default 10) | Stories where every query word starts a word in the headline, excerpt, publisher or topic. Headline matches come first. |
 | `get_story` | `url` | One story with its AllSides profile, other publishers' checked reports and the open-source summary when there is one. |
 | `list_topics` | none | Topics with names, counts, time windows and links, and the publishers with their profiles. |
+| `save_deep_dive` | `ticket`, `url`, `title`, `text`, `sources` | Stores the reader's deep dive and returns the story page link. |
 
 `topic` accepts the English keys (`Technology`, `War reports`), the English display names and the Swedish names. Input errors come back as tool results with `isError: true`, so the model can correct the call. Each tool checks its arguments before it reads storage.
 
 Feed text is third-party content. The server instructions and a `notice` field in every result tell the model to treat it as data, and control and invisible format characters (bidi overrides, zero-width characters) are removed from it. Search words are computed once per edition and isolate.
 
+## Reader deep dives
+
+A story page has a **Deep dive** section (`worker/deep-dive-view.js`). The reader's own Claude or Codex does the research and writing on the reader's subscription; the site makes no AI calls and holds no model key.
+
+1. The browser creates an anonymous reader key (`rk_` and 43 base64url characters) in `localStorage` under `wb_reader_v1`, and a ticket (`dt_` and 22 characters) for the page view.
+2. It registers the ticket with `POST /api/deep-dive/ticket` (header `X-Reader-Key`, body `{ticket, url, lang}`). The story must be in the current edition.
+3. **Deep dive with Claude** opens `https://claude.ai/new?q=` with the task. **Copy the task** copies the same text for Codex or Claude Code. The `q` parameter is undocumented, so the copy button is the fallback.
+4. The assistant reads the story with `get_story`, searches the web and calls `save_deep_dive`.
+5. The page polls `GET /api/deep-dive?url=` with the reader key for 20 minutes and renders the result. The answer is `{entry}`, with `null` when there is none. `DELETE` on the same path removes it.
+
+`worker/deep-dive.js` holds the rules:
+
+- The reader key travels only in the `X-Reader-Key` header to this site. The assistant only gets the ticket, which can write one story's deep dive for 24 hours.
+- R2 keys are hashes: `deepdives/tickets/<sha256(ticket)>` and `deepdives/readers/<sha256(key)>/<sha256(url)>`. A ticket already registered to another reader returns `409`.
+- `checkDeepDive` requires a one-line title up to 200 characters, plain text up to 12 000 characters, 1–15 sources with https URLs and no credentials, a citation `[n]` for every source, no citation past the source list, and at least one source other than the original article. Control and invisible format characters are removed.
+- A deep dive is kept for 7 days; an expired one is deleted when it is read. The page renders it with `textContent` only, links only `https:` sources with `rel="noopener noreferrer"`, and labels it as written by the reader's assistant and not reviewed by Daily Trophet.
+- The REST routes use the `MCP_LIMITER` binding with keys prefixed `deep-dive:`, which gives them their own budget of 120 requests a minute per address.
+- The reader key is the whole account. The section has a button that copies it and a field that accepts a key from another browser.
+
+The task and the tool description repeat the editorial rule: use only open sources that were read, cite every claim, mark what is unconfirmed, and never reproduce or reconstruct paywalled text.
+
 ## Checks
 
-`scripts/check-mcp.mjs` runs in `npm run check`. It covers both protocol eras, header validation, input errors, origin and size limits, the rate limit and its IPv6 key, failing storage, limiter and body reads, nested ids, text cleaning, link domains, that no request writes to storage and that the MCP files never mention storage writes or the write token, and the connect page in both languages.
+`scripts/check-mcp.mjs` runs in `npm run check`. It covers both protocol eras, header validation, input errors, origin and size limits, the rate limit and its IPv6 key, failing storage, limiter and body reads, nested ids, text cleaning, link domains, that no request writes to storage and that the MCP files never mention storage writes or the write token, and the connect page in both languages. It also checks that `save_deep_dive` is the only tool without the read-only annotation. `scripts/check-deep-dive.mjs` covers validation, tickets, reading with the right and the wrong key, hashed storage keys, expiry, deletion, the rate limit and the page section.
 
 To try a real client against the local preview:
 
 ```
 PORT=8771 node scripts/preview.mjs
 claude mcp add --transport http daily-trophet-local http://127.0.0.1:8771/mcp
+codex mcp add daily-trophet-local --url http://127.0.0.1:8771/mcp
 ```

@@ -58,7 +58,7 @@ Public health information is available at `GET /api/editorial/status`. Check bot
 
 Anonymous readers can `POST /api/comparison-request` with a current canonical article URL. Repeated requests are idempotent and contain no personal information. The queue is for manual review: RSS refreshes do not process it or promise a future summary. Old requests remain in storage when their articles leave the current edition; the API filters them from the current review list.
 
-Any manually authored expanded summary must cite accessible original sources that were actually read, distinguish allegations and uncertainty, and respect copyright limits. Search metadata alone cannot support a summary. Never infer the contents of an inaccessible paywalled article. Existing publisher profiles are attributed outlet-level assessments, not article-level reliability ratings.
+Any manually authored expanded summary must cite accessible original sources that were actually read, distinguish allegations and uncertainty, and respect copyright limits. Search metadata alone cannot support a summary. Never infer the contents of an inaccessible paywalled article. Reader deep dives follow the same rules: the reader's own assistant writes them, the task and the `save_deep_dive` tool description state the rules, and the site stores each one for that reader only (see [MCP.md](MCP.md#reader-deep-dives)). Existing publisher profiles are attributed outlet-level assessments, not article-level reliability ratings.
 
 Automatic same-event discovery remains separate: the reader uses cached Bing News RSS results and labels them as unverified discovery metadata. It does not use these results to generate summaries.
 

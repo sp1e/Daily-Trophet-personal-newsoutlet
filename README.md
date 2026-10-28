@@ -31,7 +31,7 @@ The build writes an ES module Worker to `dist/server/`. The Worker requires an R
 - [DESIGN.md](DESIGN.md): visual tokens and responsive behavior.
 - [PRODUCT.md](PRODUCT.md): product scope and editorial boundaries.
 - [News updates](docs/NEWS_UPDATES.md): RSS schedule, feed selection, and manual review queue.
-- [MCP server](docs/MCP.md): the read-only endpoint at `/mcp` that lets Claude read the edition, and the `/connect` instructions page.
+- [MCP server](docs/MCP.md): the endpoint at `/mcp` that lets Claude and Codex read the edition and save a reader's deep dive, and the `/connect` instructions page.
 
 Pushes to `main` trigger Cloudflare Workers Builds. Cloudflare runs the project checks before deploying to [nyheter.sp1e.se](https://nyheter.sp1e.se/?lang=en). See [DEPLOYMENT.md](docs/DEPLOYMENT.md) for configuration and recovery.
 

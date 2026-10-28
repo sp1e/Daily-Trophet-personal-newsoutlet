@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 // Local-only storage adapter. Never writes to the hosted site's data bucket.
 const memory=new Map();
 if(process.argv[2])memory.set('briefing/current.json',await readFile(process.argv[2],'utf8'));
-const bucket={async get(key){const value=memory.get(key);return value===undefined?null:{async json(){return JSON.parse(value)},async text(){return value}}},async put(key,value){memory.set(key,String(value))}};
+const bucket={async get(key){const value=memory.get(key);return value===undefined?null:{async json(){return JSON.parse(value)},async text(){return value}}},async put(key,value){memory.set(key,String(value))},async delete(key){memory.delete(key)}};
 const port=Number(process.env.PORT||8770);
 const server=http.createServer(async(req,res)=>{
   try{

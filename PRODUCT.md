@@ -8,6 +8,8 @@ The owner selected Stillhet from six clickable design studies. Its design uses M
 
 Preserve original links, publisher-profile methodology, source comparisons, open-source summaries, summary requests, update indicators, language selection, and browser-local read receipts. News editions live in the R2 binding `BUCKET`; interface deployments must preserve them.
 
+A story page offers a deep dive: the reader's own Claude or Codex, connected over MCP, researches open sources on the reader's subscription and saves an account with numbered citations. Only that reader sees it, for 7 days. The site makes no AI calls. The reader key in the browser is the optional account; copying it to another device brings the deep dives along.
+
 Search covers the current edition's headlines, summaries, and publisher names. Search and political-profile filters share a disclosure that stays open while either filter is active. Navigation retains language, topic, and search context.
 
 At widths up to 700px, the masthead fits one row and the topics form a strip that scrolls sideways and stays at the top while reading, with a search button at its end. The client collapses Breaking into a native details element; its HTML starts open so readers without JavaScript can access it. The mobile overview title uses 40px type with a 1.08 line height.
