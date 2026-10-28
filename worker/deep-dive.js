@@ -5,12 +5,15 @@ import {hash} from './comparison.js';
 
 export const readerKeyPattern=/^rk_[A-Za-z0-9_-]{43}$/;
 export const ticketPattern=/^dt_[A-Za-z0-9_-]{22}$/;
-export const limits={title:200,text:12000,sources:15,sourceTitle:300,publisher:120,url:2000};
+export const limits={title:200,text:8000,sources:15,sourceTitle:300,publisher:120,url:2000};
 export const keepDays=7;
-const ticketHours=24,day=86400000;
+// A ticket works once and briefly: an injected web page could hand the reader's assistant someone else's ticket.
+const ticketHours=2,day=86400000;
+const withoutFragment=href=>href.split('#')[0];
 // Claude's text is stored as plain text: control and invisible format characters are dropped, line breaks kept.
 const clean=s=>s.replace(/\r\n?/g,'\n').replace(/(?!\n)[\p{Cc}\p{Cf}]/gu,'').trim();
-const httpsUrl=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&s.length<=limits.url}catch{return false}};
+// Returns the normalized address, or null for anything but a plain https url.
+const httpsUrl=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=limits.url?u.href:null}catch{return null}};
 const line=(value,max)=>typeof value==='string'&&clean(value).length>0&&clean(value).length<=max&&!clean(value).includes('\n');
 
 // Checks what Claude sends before anything is stored. Returns {entry} or {error} with a message Claude can act on.
@@ -25,15 +28,16 @@ export function checkDeepDive(args,storyUrl) {
     if(!line(s.title,limits.sourceTitle))return {error:`sources[${i}].title must be one line of 1 to ${limits.sourceTitle} characters.`};
     if(!line(s.publisher,limits.publisher))return {error:`sources[${i}].publisher must be one line of 1 to ${limits.publisher} characters.`};
   }
-  if(new Set(sources.map(s=>s.url)).size!==sources.length)return {error:'Each source url may appear only once.'};
-  if(!sources.some(s=>s.url!==storyUrl))return {error:'At least one source must be an open page other than the original article.'};
+  const urls=sources.map(s=>httpsUrl(s.url));
+  if(new Set(urls.map(withoutFragment)).size!==sources.length)return {error:'Each source url may appear only once.'};
+  if(!urls.some(u=>withoutFragment(u)!==withoutFragment(storyUrl)))return {error:'At least one source must be an open page other than the original article.'};
   const text=clean(args.text),cited=new Set([...text.matchAll(/\[(\d{1,2})\]/g)].map(m=>Number(m[1])));
   if(!cited.size)return {error:'Cite the sources in the text with [1], [2] and so on.'};
   const unknown=[...cited].filter(n=>n<1||n>sources.length);
   if(unknown.length)return {error:`The text cites ${unknown.map(n=>`[${n}]`).join(', ')}, but sources has ${sources.length} entries.`};
   const uncited=sources.map((s,i)=>i+1).filter(n=>!cited.has(n));
   if(uncited.length)return {error:`Cite every source at least once or remove it. Not cited: ${uncited.map(n=>`[${n}]`).join(', ')}.`};
-  return {entry:{title:clean(args.title),text,sources:sources.map(s=>({url:s.url,title:clean(s.title),publisher:clean(s.publisher)}))}};
+  return {entry:{title:clean(args.title),text,sources:sources.map((s,i)=>({url:urls[i],title:clean(s.title),publisher:clean(s.publisher)}))}};
 }
 
 const asJson={httpMetadata:{contentType:'application/json'}};
@@ -51,13 +55,14 @@ export function deepDiveStore(bucket,now=()=>Date.now()) {
       return {expiresAt};
     },
     async save(ticket,url,entry) {
-      const stored=await bucket.get(await ticketKey(ticket));
-      if(!stored)return {error:'Unknown ticket. Ask the reader to press the deep-dive button on the story page again and use the new ticket.'};
+      const key=await ticketKey(ticket),stored=await bucket.get(key);
+      if(!stored)return {error:'Unknown or already used ticket. Ask the reader to press the deep-dive button on the story page again and use the new ticket.'};
       const t=await stored.json();
       if(Date.parse(t.expiresAt)<=now())return {error:'The ticket has expired. Ask the reader to press the deep-dive button again.'};
       if(t.url!==url)return {error:'This ticket belongs to another story. Use the url from the reader’s request.'};
       const savedAt=new Date(now()).toISOString(),expiresAt=new Date(now()+keepDays*day).toISOString();
       await bucket.put(await entryKey(t.reader,url),JSON.stringify({url,lang:t.lang,...entry,savedAt,expiresAt}),asJson);
+      await bucket.delete(key);
       return {lang:t.lang,expiresAt};
     },
     async read(readerKey,url) {
@@ -74,6 +79,7 @@ export function deepDiveStore(bucket,now=()=>Date.now()) {
   };
 }
 
+let warnedNoLimiter=false;
 // /api/deep-dive (GET, DELETE) and /api/deep-dive/ticket (POST). The reader key travels in a header, never the url.
 export async function deepDiveRoute(request,env,{load,read,ipKey}) {
   const url=new URL(request.url),ticketPath=url.pathname==='/api/deep-dive/ticket';
@@ -84,11 +90,13 @@ export async function deepDiveRoute(request,env,{load,read,ipKey}) {
   const readerKey=request.headers.get('x-reader-key')||'';
   if(!readerKeyPattern.test(readerKey))return reply({error:'Missing or malformed reader key'},401);
   if(!env.BUCKET)return reply({error:'Storage unavailable'},503);
-  if(env.MCP_LIMITER){
+  if(env.DEEP_DIVE_LIMITER){
     let allowed;
-    try{({success:allowed}=await env.MCP_LIMITER.limit({key:'deep-dive:'+ipKey}));}
+    try{({success:allowed}=await env.DEEP_DIVE_LIMITER.limit({key:ipKey}));}
     catch(e){console.error('Deep dive: the rate limiter failed',e.message);return reply({error:'Busy, try again in a minute'},503);}
     if(!allowed)return reply({error:'Too many requests'},429);
+  }else if(!warnedNoLimiter&&!['localhost','127.0.0.1','[::1]'].includes(url.hostname)){
+    warnedNoLimiter=true;console.warn('Deep dive: the DEEP_DIVE_LIMITER binding is missing, so /api/deep-dive has no rate limit.');
   }
   const store=deepDiveStore(env.BUCKET);
   if(!ticketPath){

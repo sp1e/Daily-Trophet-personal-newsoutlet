@@ -32,7 +32,7 @@ Configure `BRIEFING_WRITE_TOKEN` using `npx wrangler secret put BRIEFING_WRITE_T
 
 The MCP endpoint at `/mcp` needs no secret. Its `MCP_LIMITER` rate-limit binding is declared in `wrangler.jsonc` and deploys with the Worker. See [MCP.md](MCP.md).
 
-Reader deep dives live in R2 under `deepdives/`. The Worker deletes an expired deep dive when it is read. Expired tickets and unread deep dives stay until an R2 lifecycle rule removes them. Add the rule once, with the owner's approval:
+Reader deep dives use the `DEEP_DIVE_LIMITER` rate-limit binding (30 requests a minute) from `wrangler.jsonc` and live in R2 under `deepdives/`. The Worker deletes an expired deep dive when it is read. Expired tickets and unread deep dives stay until an R2 lifecycle rule removes them. Add the rule once, with the owner's approval:
 
 ```sh
 npx wrangler r2 bucket lifecycle add world-brief deepdives-expiry deepdives/ --expire-days 8

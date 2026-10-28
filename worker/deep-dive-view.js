@@ -81,7 +81,8 @@ export const deepDiveClient=String.raw`(() => {
     const body = element('div', 'deep-dive-text');
     for (const block of String(entry.text || '').split(/\n\s*\n/)) if (block.trim()) body.append(paragraph(block.trim(), sources.length));
     const list = element('ol', 'summary-citations deep-dive-sources');
-    sources.forEach((s, i) => { const li = element('li'); li.id = 'deep-dive-source-' + (i + 1); const link = safeLink(s.url, s.publisher + ': ' + s.title + ' ↗'); li.append(link || (s.publisher + ': ' + s.title)); list.append(li); });
+    // The host name comes from the address itself, so a label cannot pass one site off as another.
+    sources.forEach((s, i) => { const li = element('li'); li.id = 'deep-dive-source-' + (i + 1); let host = ''; try { host = ' (' + new URL(s.url).hostname + ')'; } catch (_) {} const label = s.publisher + ': ' + s.title + host; const link = safeLink(s.url, label + ' ↗'); li.append(link || label); list.append(li); });
     const remove = element('button', 'deep-dive-remove', t.remove); remove.type = 'button'; remove.addEventListener('click', removeEntry);
     result.replaceChildren(element('p', 'deep-dive-label', t.written + when), element('h3', '', String(entry.title || '')), body, element('p', 'deep-dive-label', t.unchecked), element('h4', '', t.sources), list, remove);
     result.hidden = false;
@@ -105,10 +106,10 @@ export const deepDiveClient=String.raw`(() => {
     try { const response = await api('DELETE', '/api/deep-dive?' + new URLSearchParams({ url: config.url }), key); if (!response.ok) throw Error(); result.hidden = true; result.replaceChildren(); status.textContent = t.removed; }
     catch (_) { button.disabled = false; status.textContent = t.removeFailed; }
   }
-  function stopPolling(message) { clearInterval(polling); polling = null; if (message) status.textContent = message; }
+  function stopPolling(message) { clearInterval(polling); polling = null; status.textContent = message; }
   async function poll() {
     if (document.visibilityState === 'hidden') return;
-    if (await fetchEntry()) return stopPolling('');
+    if (await fetchEntry()) { ticket = null; return stopPolling(''); } // A ticket works once; the next click makes a new one.
     if (Date.now() > deadline) stopPolling(t.stopped);
   }
   function waitForEntry() { deadline = Date.now() + 20 * 60000; status.textContent = t.waiting; if (!polling) polling = setInterval(poll, 15000); }

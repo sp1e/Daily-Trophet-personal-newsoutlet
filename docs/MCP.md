@@ -42,14 +42,16 @@ A story page has a **Deep dive** section (`worker/deep-dive-view.js`). The reade
 
 `worker/deep-dive.js` holds the rules:
 
-- The reader key travels only in the `X-Reader-Key` header to this site. The assistant only gets the ticket, which can write one story's deep dive for 24 hours.
+- The reader key travels only in the `X-Reader-Key` header to this site. The assistant only gets the ticket, which can write one story's deep dive once, within 2 hours. A used ticket is deleted.
 - R2 keys are hashes: `deepdives/tickets/<sha256(ticket)>` and `deepdives/readers/<sha256(key)>/<sha256(url)>`. A ticket already registered to another reader returns `409`.
-- `checkDeepDive` requires a one-line title up to 200 characters, plain text up to 12 000 characters, 1–15 sources with https URLs and no credentials, a citation `[n]` for every source, no citation past the source list, and at least one source other than the original article. Control and invisible format characters are removed.
-- A deep dive is kept for 7 days; an expired one is deleted when it is read. The page renders it with `textContent` only, links only `https:` sources with `rel="noopener noreferrer"`, and labels it as written by the reader's assistant and not reviewed by Daily Trophet.
-- The REST routes use the `MCP_LIMITER` binding with keys prefixed `deep-dive:`, which gives them their own budget of 120 requests a minute per address.
+- `checkDeepDive` requires a one-line title up to 200 characters, plain text up to 8 000 characters, 1–15 sources with https URLs and no credentials (stored normalized), a citation `[n]` for every source, no citation past the source list, and at least one source other than the original article. Control and invisible format characters are removed.
+- A deep dive is kept for 7 days; an expired one is deleted when it is read. The page renders it with `textContent` only, links only `https:` sources with `rel="noopener noreferrer"`, and labels it as written by the reader's assistant and not reviewed by Daily Trophet. Each source label ends with the host name taken from its address.
+- The REST routes use their own `DEEP_DIVE_LIMITER` binding: 30 requests a minute per address. Without it, outside localhost, the Worker logs a warning once per isolate.
 - The reader key is the whole account. The section has a button that copies it and a field that accepts a key from another browser.
 
 The task and the tool description repeat the editorial rule: use only open sources that were read, cite every claim, mark what is unconfirmed, and never reproduce or reconstruct paywalled text.
+
+**Known risk.** Anyone can register a ticket for their own reader key. A web page the reader's assistant reads during research could include such a ticket and ask the assistant to save other content from the conversation with it; the page's author could then read that text back. The tool description tells the assistant to use only a ticket from the reader's own message and to save nothing but the account of the story. Single-use tickets, the 2-hour lifetime and the 8 000-character cap limit the damage. The channel cannot be closed entirely on a public tool.
 
 ## Checks
 

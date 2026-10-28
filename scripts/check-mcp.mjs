@@ -25,7 +25,7 @@ assert.deepEqual(r.body.result.tools.map(t=>t.name),['get_briefing','search_news
 assert(r.body.result.tools.every(t=>t.inputSchema.type==='object'));
 // Only save_deep_dive writes, and only a reader's own deep dive (scripts/check-deep-dive.mjs).
 assert(r.body.result.tools.filter(t=>t.name!=='save_deep_dive').every(t=>t.annotations.readOnlyHint===true));
-assert.deepEqual(r.body.result.tools.at(-1).annotations,{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false});
+assert.deepEqual(r.body.result.tools.at(-1).annotations,{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:false});
 assert.deepEqual((await rpc({jsonrpc:'2.0',id:3,method:'ping'})).body.result,{});
 
 const call=async(name,args)=>(await rpc({jsonrpc:'2.0',id:4,method:'tools/call',params:{name,arguments:args}},{'mcp-protocol-version':'2025-11-25'})).body;

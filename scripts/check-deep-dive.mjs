@@ -51,13 +51,13 @@ assert.equal((await register(keyA,{ticket,url:story.url,lang:'de'})).status,400)
 assert.equal((await call('/api/deep-dive/ticket',{method:'POST',key:keyA,body:{ticket,url:story.url,lang:'sv'},type:'text/plain'})).status,415);
 assert.equal((await register(keyA,{ticket,url:story.url,lang:'sv'})).status,201);
 assert.equal((await register(keyA,{ticket,url:story.url,lang:'sv'})).status,201,'The same reader may register its ticket again');
-const limited=await call('/api/deep-dive/ticket',{method:'POST',key:keyA,body:{ticket,url:story.url,lang:'sv'},env:{BUCKET:bucket,MCP_LIMITER:{async limit({key}){assert(key.startsWith('deep-dive:'));return {success:false}}}}});
+const limited=await call('/api/deep-dive/ticket',{method:'POST',key:keyA,body:{ticket,url:story.url,lang:'sv'},env:{BUCKET:bucket,DEEP_DIVE_LIMITER:{async limit(){return {success:false}}}}});
 assert.equal(limited.status,429);
 
 // A ticket belongs to one reader and one story.
 assert.equal((await register(keyB,{ticket,url:story.url,lang:'en'})).status,409);
 let result=await save({...good,ticket:'dt_'+'u'.repeat(22)});
-assert(result.isError);assert.match(result.content[0].text,/Unknown ticket/);
+assert(result.isError);assert.match(result.content[0].text,/Unknown or already used ticket/);
 result=await save({...good,url:other.url});
 assert(result.isError);assert.match(result.content[0].text,/another story/);
 result=await save({...good,sources:[]});
@@ -74,21 +74,31 @@ const entry=await entryOf(keyA);
 assert.equal(entry.title,'What happened');assert.equal(entry.lang,'sv');assert.equal(entry.sources.length,2);
 assert.equal(await entryOf(keyB),null,'Another reader cannot read it');
 for(const [k,v] of memory){assert(!k.includes(keyA)&&!v.includes(keyA)&&!k.includes(ticket),'Keys and tickets are stored as hashes');}
-assert.equal(JSON.parse((await save({...good,title:'Replaced'})).content[0].text).saved,true);
-assert.equal((await entryOf(keyA)).title,'Replaced','Saving again with the ticket replaces the text');
+result=await save({...good,title:'Replaced'});
+assert(result.isError);assert.match(result.content[0].text,/already used/,'A ticket works once');
+assert.equal((await entryOf(keyA)).title,'What happened');
+assert(![...memory.keys()].some(k=>k.startsWith('deepdives/tickets/')),'A used ticket is deleted');
+
+// Source addresses are stored normalized, and the original with a fragment is still the original.
+const normalized=checkDeepDive({...good,text:'[1] [2]',sources:[{...sources[0],url:' https://OPEN.example.org/a '},sources[1]]},story.url).entry;
+assert.equal(normalized.sources[0].url,'https://open.example.org/a');
+assert.match(checkDeepDive({...good,text:'[1]',sources:[{...sources[0],url:story.url+'#top'}]},story.url).error,/other than the original/);
 
 // Without storage the tool says so instead of failing.
 result=await save(good,{});
 assert(result.isError);assert.match(result.content[0].text,/not available/);
 
-// Tickets last 24 hours and deep dives 7 days.
-const later=deepDiveStore(bucket,()=>Date.now()+25*3600000);
-assert.match((await later.save(ticket,story.url,checkDeepDive(good,story.url).entry)).error,/expired/);
+// Tickets last 2 hours and deep dives 7 days.
+const ticket2='dt_'+'v'.repeat(22),ticket3='dt_'+'w'.repeat(22);
+assert.equal((await register(keyA,{ticket:ticket2,url:story.url,lang:'sv'})).status,201);
+const later=deepDiveStore(bucket,()=>Date.now()+3*3600000);
+assert.match((await later.save(ticket2,story.url,checkDeepDive(good,story.url).entry)).error,/expired/);
 assert.equal(await deepDiveStore(bucket,()=>Date.now()+8*86400000).read(keyA,story.url),null);
 assert(![...memory.keys()].some(k=>k.startsWith('deepdives/readers/')),'An expired deep dive is deleted when it is read');
 
 // The reader can delete it.
-await save(good);
+assert.equal((await register(keyA,{ticket:ticket3,url:story.url,lang:'sv'})).status,201);
+assert.equal(JSON.parse((await save({...good,ticket:ticket3})).content[0].text).saved,true);
 assert.equal((await call('/api/deep-dive?'+new URLSearchParams({url:story.url}),{method:'DELETE',key:keyA})).status,200);
 assert.equal(await entryOf(keyA),null);
 
