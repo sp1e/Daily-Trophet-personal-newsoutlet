@@ -7,6 +7,7 @@ const checks = [
   ['scripts/check-theme.mjs'],
   ['scripts/check-stillhet.mjs'],
   ['scripts/check-cloudflare.mjs'],
+  ['scripts/check-mcp.mjs'],
   ['--test', 'worker/comparison.test.mjs']
 ];
 for (const args of checks) {
