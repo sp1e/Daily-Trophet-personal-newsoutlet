@@ -37,9 +37,10 @@ const readClient = String.raw`(() => {
   function expireBreaking() {
     const items = Array.from(document.querySelectorAll('[data-breaking-until]'));
     items.forEach(item => { item.hidden = Date.parse(item.dataset.breakingUntil) <= Date.now(); });
+    // The box is only rendered with marked stories; it goes away when the last one expires.
     if (items.length && items.every(item => item.hidden)) {
-      const empty = document.querySelector('[data-breaking-empty]');
-      if (empty) empty.hidden = false;
+      const box = document.querySelector('.breaking');
+      if (box) box.remove();
     }
   }
   let lastPoll = 0;
@@ -66,6 +67,32 @@ const readClient = String.raw`(() => {
   document.addEventListener('auxclick', opened);
   window.addEventListener('storage', event => { if (event.key === key || event.key === null) { read={}; load(); refresh(); } });
   window.addEventListener('pageshow', () => { read={}; load(); refresh(); });
+})();`;
+
+// "New" marks follow the reader's previous visit when the browser remembers one; otherwise they show
+// what entered this edition. The baseline stays fixed for the browser session, so moving between topics keeps the marks.
+export const visitClient = String.raw`(() => {
+  const state = JSON.parse(document.getElementById('brief-state').textContent);
+  const key = 'wb_visit_v1';
+  let since;
+  try {
+    since = sessionStorage.getItem(key);
+    if (!since) { since = localStorage.getItem(key) || 'none'; sessionStorage.setItem(key, since); }
+    localStorage.setItem(key, new Date().toISOString());
+  } catch (_) { return; /* Without storage the edition's own marks stay. */ }
+  const after = Date.parse(since);
+  if (!Number.isFinite(after)) return;
+  const fresh = new Set(state.stories.filter(s => s.firstSeen && Date.parse(s.firstSeen) > after).map(s => s.url));
+  const shown = new Set();
+  document.querySelectorAll('[data-new-badge]').forEach(badge => {
+    const url = badge.closest('[data-story-url]').dataset.storyUrl;
+    badge.hidden = !fresh.has(url);
+    if (!badge.hidden) shown.add(url);
+  });
+  const note = document.getElementById('new-note');
+  if (!note) return;
+  note.hidden = !shown.size;
+  note.textContent = shown.size ? ' · ' + shown.size + (state.lang === 'sv' ? ' nya sedan ditt senaste besök' : ' new since your last visit') : '';
 })();`;
 
 export const mobileDisclosures = String.raw`(() => {

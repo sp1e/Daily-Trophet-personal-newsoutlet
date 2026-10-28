@@ -12,6 +12,8 @@ Items dated within the last 48 hours are eligible. History & Archaeology accepts
 
 Headlines and excerpts remain in their source language. Excerpts are limited to 40 words. Entries are labelled **Feed item** and **Publisher excerpt; full article not checked**. The updater does not fetch full articles, bypass paywalls, independently verify claims, translate content, generate expanded summaries, or assign Breaking labels. Previously authored coverage is retained only when its canonical article URL remains in the edition.
 
+Each story records `firstSeen`, the time it first entered an edition. A story carried over keeps its time; a story from an edition published before the field existed counts from that edition's `updatedAt`. The reader marks stories whose `firstSeen` equals the edition's `updatedAt` as **New**. When the browser remembers an earlier visit in `localStorage` (`wb_visit_v1`), the mark moves to the stories that arrived after that visit; the baseline stays fixed for the browser session. The Breaking box appears only while a story is marked as Breaking. Each topic shows how many stories come from each publisher and names a publisher that supplies more than two thirds.
+
 When a feed item carries a picture (`media:content`, `media:thumbnail` or an image enclosure), the updater keeps the widest rendition served over HTTPS from that feed's image hosts, with its credit and description when present. BBC thumbnails are widened from the 240px to the 800px rendition. Stories store these as `image`, `imageCredit` and `imageAlt`; validation accepts HTTPS picture URLs up to 1,000 characters. The reader loads pictures from the publisher's host without a referrer.
 
 ### Pictures from article pages

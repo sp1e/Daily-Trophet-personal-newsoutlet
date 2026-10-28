@@ -116,4 +116,9 @@ footer a{display:inline-flex;align-items:center;min-height:44px;margin-block:-12
 .nav a.active{view-transition-name:topic-pill}
 ::view-transition-group(topic-pill){animation-duration:.34s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+/* New since the previous edition or the reader's last visit, and the publisher spread per topic. */
+.story-context .new-badge{color:var(--accent);font-weight:700;border:1px solid currentColor;border-radius:999px;padding:0 7px;line-height:18px}
+.new-note{color:var(--accent);font-weight:600}
+.source-mix{font-size:13px;color:var(--soft);margin:0 0 14px}
+.section-title .source-mix{margin:12px 0 0}
 `;

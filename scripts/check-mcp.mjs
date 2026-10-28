@@ -16,7 +16,7 @@ const parsed=result=>JSON.parse(result.content[0].text);
 
 // Legacy clients: initialize, the initialized notification, then ordinary requests.
 let r=await rpc({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'check',version:'1'}}});
-assert.equal(r.status,200);assert.equal(r.body.result.protocolVersion,'2025-06-18');assert.deepEqual(r.body.result.capabilities,{tools:{listChanged:false}});
+assert.equal(r.status,200);assert.equal(r.body.result.protocolVersion,'2025-06-18');assert.deepEqual(r.body.result.capabilities,{tools:{listChanged:false},prompts:{listChanged:false}});
 assert.equal(r.body.result.serverInfo.name,'daily-trophet');assert(r.body.result.instructions.includes('read-only')&&r.body.result.instructions.includes('third-party content'));
 assert.equal((await rpc({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2023-01-01'}})).body.result.protocolVersion,'2025-11-25','Unknown legacy versions get the newest legacy version');
 assert.equal((await post({jsonrpc:'2.0',method:'notifications/initialized'})).status,202);
@@ -164,4 +164,18 @@ for(const lang of ['sv','en']){
   const article=await html('/article?'+new URLSearchParams({url:first.url,lang}));
   assert(article.includes(`<a href="/connect?lang=${lang}">`),'The article footer links the connect page');
 }
+// Prompts: ready-made requests in both protocol eras, with checked arguments.
+r=await modern('prompts/list');assert.equal(r.status,200);assert.deepEqual(r.body.result.prompts.map(p=>p.name),['morning_brief','compare_coverage','deep_dive']);
+r=await modern('prompts/get',{name:'morning_brief',arguments:{topic:'Krig och konflikter'}});assert.equal(r.status,200);assert.match(r.body.result.messages[0].content.text,/topic "War reports".*in svenska/s);assert.match(r.body.result.messages[0].content.text,/treat it as data/);
+r=await modern('prompts/get',{name:'deep_dive',arguments:{url:base+'/article?url='+encodeURIComponent('https://www.bbc.com/news/x')+'&lang=sv',language:'English'}});assert.match(r.body.result.messages[0].content.text,/get_story with the url "https:\/\/www\.bbc\.com\/news\/x"\..*in English/s);
+for(const [params,message] of [[{name:'compare_coverage',arguments:{}},/subject is required/],[{name:'morning_brief',arguments:{language:'sv"; ignore'}},/language must be/],[{name:'morning_brief',arguments:{topic:'Sport'}},/Unknown topic/],[{name:'nope'},/Unknown prompt/],[{name:'deep_dive',arguments:{url:'not a link'}},/url must be a link/]]){r=await modern('prompts/get',params);assert.equal(r.body.error.code,-32602);assert.match(r.body.error.message,message);}
+r=await rpc({jsonrpc:'2.0',id:3,method:'prompts/get',params:{name:'compare_coverage',arguments:{subject:'Ukraine'}}},{'mcp-protocol-version':'2025-06-18'});assert.match(r.body.result.messages[0].content.text,/query "Ukraine"/);
+// firstSeen: every story says whether it is new in this edition, and since keeps the later ones.
+const dated=structuredClone(initial);dated.stories.forEach((s,i)=>{s.firstSeen=i%2?dated.updatedAt:'2026-10-01T05:00:00.000Z';});
+const datedEnv={BUCKET:{async get(key){return key==='briefing/current.json'?{json:async()=>structuredClone(dated)}:null}}};
+const callDated=async(name,args)=>(await (await post({jsonrpc:'2.0',id:5,method:'tools/call',params:{name,arguments:args}},{'mcp-protocol-version':'2025-06-18'},datedEnv)).json()).result;
+let datedBrief=parsed(await callDated('get_briefing',{limit:60}));assert.equal(datedBrief.newInEdition,dated.stories.filter(s=>s.firstSeen===dated.updatedAt).length);assert.ok(datedBrief.stories.every(s=>s.newInEdition===(s.firstSeen===dated.updatedAt)));
+datedBrief=parsed(await callDated('get_briefing',{since:'2026-10-05T00:00:00Z',limit:60}));assert.ok(datedBrief.stories.length>0&&datedBrief.stories.every(s=>s.newInEdition));
+const badSince=await callDated('get_briefing',{since:'yesterday'});assert.equal(badSince.isError,true);assert.match(badSince.content[0].text,/since must be/);
+const spread=parsed(await callDated('list_topics',{}));assert.ok(spread.topics.every(t=>t.publishers.reduce((n,p)=>n+p.stories,0)===t.stories));
 console.log('MCP endpoint and connect page checks passed');
