@@ -14,17 +14,15 @@ export function excerpt(text) {
   const words=String(text).trim().split(/\s+/);
   return words.slice(0,40).join(' ')+(words.length>40?'…':'');
 }
-export const topicPlaces=15,publisherPlaces=8;
-// One publisher fills at most 8 of a topic's 15 places while other publishers have items left;
-// when they run out, the remaining places go back to it.
+export const topicPlaces=15;
+// Publishers take turns, each with its next item in feed order, so a feed listed late still gets places;
+// when a publisher runs out, the remaining places go to the others.
 export function topicPool(items, category) {
-  const rows=items.filter(s=>s.category===category),out=[],per=new Map();
-  for(const s of rows){
-    if(out.length>=topicPlaces)break;
-    if((per.get(s.source)||0)>=publisherPlaces)continue;
-    out.push(s);per.set(s.source,(per.get(s.source)||0)+1);
-  }
-  for(const s of rows){if(out.length>=topicPlaces)break;if(!out.includes(s))out.push(s);}
+  const queues=new Map();
+  for(const s of items)if(s.category===category)queues.set(s.source,[...(queues.get(s.source)||[]),s]);
+  const out=[];
+  for(let round=0;out.length<topicPlaces&&[...queues.values()].some(q=>q.length>round);round++)
+    for(const q of queues.values())if(q[round]&&out.length<topicPlaces)out.push(q[round]);
   return out;
 }
 export function makeEdition(items, previous, failures, now=Date.now()) {

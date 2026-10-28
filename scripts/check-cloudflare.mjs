@@ -103,6 +103,11 @@ const spread=(a,b)=>{const pool=topicPool([...Array.from({length:a},(_,i)=>feedI
 assert.deepEqual(spread(20,7),[15,8,7],'One publisher fills at most 8 of 15 places while others have items');
 assert.deepEqual(spread(20,3),[15,12,3],'Places go back to the large publisher when the others run out');
 assert.deepEqual(spread(20,0),[15,15,0]);
+// A third publisher listed last gets its share too (SVT utrikes after The Guardian and Al Jazeera in Geopolitics).
+const three=topicPool([...Array.from({length:20},(_,i)=>feedItem('A',i)),...Array.from({length:20},(_,i)=>feedItem('B',i)),...Array.from({length:30},(_,i)=>feedItem('C',i))],'AI');
+assert.deepEqual(['A','B','C'].map(p=>three.filter(s=>s.source===p).length),[5,5,5],'Publishers take turns');
+assert.deepEqual(three.slice(0,3).map(s=>s.source),['A','B','C']);
+assert.deepEqual(three.filter(s=>s.source==='C').map(s=>s.url),Array.from({length:5},(_,i)=>`https://c.test/ai/${i}`),'Each publisher keeps its feed order');
 const emptyHistory={...kept,stories:kept.stories.filter(s=>s.category!=='History & Archaeology')};
 assert.match(page(emptyHistory,'en',String(topicIds['History & Archaeology'])),/only include articles from the last 7 days/);
 assert.match(page(emptyHistory,'sv',String(topicIds['History & Archaeology'])),/från de senaste 7 dagarna/);
