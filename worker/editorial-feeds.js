@@ -26,7 +26,6 @@ export const feeds = [
   ['SVT Nyheter','Geopolitics','https://www.svt.se/nyheter/utrikes/rss.xml',['svt.se'],['svtstatic.se'],{pageImages:true,lang:'sv'}],
   ['Computer Sweden','Technology','https://computersweden.se/feed/',['computersweden.se'],['computersweden.se'],{lang:'sv'}],
   ['The Hacker News','Cybersecurity','https://feeds.feedburner.com/TheHackersNews',['thehackernews.com'],['blogger.googleusercontent.com']],
-  ['BleepingComputer','Cybersecurity','https://www.bleepingcomputer.com/feed/',['bleepingcomputer.com'],['bleepstatic.com'],{pageImages:true}],
   ['The Record','Cybersecurity','https://therecord.media/feed',['therecord.media'],['therecord.media'],{pageImages:true}],
   ['NASA','Space','https://www.nasa.gov/news-release/feed/',['nasa.gov'],['nasa.gov'],{pageImages:true}],
   ['Universe Today','Space','https://www.universetoday.com/rss.xml',['universetoday.com'],['universetoday.com'],{pageImages:true}],

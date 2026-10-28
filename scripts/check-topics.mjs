@@ -26,7 +26,8 @@ assert.equal(category('Climate','sv'),'Klimat och miljö');
 
 // One refresh: every feed plus the page-picture requests must stay below Workers Free's 50 subrequests,
 // with room for redirects.
-assert.equal(feeds.length,33);
+assert.equal(feeds.length,32);
+assert(!feeds.some(f=>f.source==='BleepingComputer'),'BleepingComputer answers Cloudflare with 403');
 assert(feeds.length+pageImageLimit<=46,`${feeds.length} feeds + ${pageImageLimit} pages leave too little room under 50 subrequests`);
 assert(feeds.filter(f=>f.lang==='sv').every(f=>['SVT Nyheter','Computer Sweden'].includes(f.source)));
 assert.deepEqual(feeds.filter(f=>f.category==='Sweden').map(f=>f.source),['SVT Nyheter']);

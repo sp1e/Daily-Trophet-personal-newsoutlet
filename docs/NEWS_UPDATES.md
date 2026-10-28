@@ -6,7 +6,7 @@ Daily Trophet runs its RSS updater and request queue on Cloudflare Workers and R
 
 The edition refreshes at 07:00, 12:00, and 20:00 Europe/Stockholm. Wrangler schedules the possible UTC hours; the Worker checks Stockholm time before fetching. An R2 slot marker prevents a completed scheduled run from being repeated. Daylight-saving boundaries are covered by tests.
 
-`worker/editorial-feeds.js` lists 33 feeds from BBC News, The Guardian, Ars Technica, Science News, Smithsonian Magazine, Archaeology Magazine (Archaeological Institute of America), ARTnews, Al Jazeera, TechCrunch, The Kyiv Independent, Ukrainska Pravda, SVT Nyheter, Computer Sweden, The Hacker News, BleepingComputer, The Record, NASA, Universe Today, KFF Health News and Inside Climate News. They fill twelve topics: Technology, Cybersecurity, Science, Space, Health, Climate, History & Archaeology, AI, Geopolitics, Sweden, War reports and Art. Category labels follow the feed section. General feeds cannot reliably distinguish every topic, and this selection does not provide comprehensive coverage.
+`worker/editorial-feeds.js` lists 32 feeds from BBC News, The Guardian, Ars Technica, Science News, Smithsonian Magazine, Archaeology Magazine (Archaeological Institute of America), ARTnews, Al Jazeera, TechCrunch, The Kyiv Independent, Ukrainska Pravda, SVT Nyheter, Computer Sweden, The Hacker News, The Record, NASA, Universe Today, KFF Health News and Inside Climate News. They fill twelve topics: Technology, Cybersecurity, Science, Space, Health, Climate, History & Archaeology, AI, Geopolitics, Sweden, War reports and Art. Category labels follow the feed section. General feeds cannot reliably distinguish every topic, and this selection does not provide comprehensive coverage.
 
 Items dated within the last 48 hours are eligible. History & Archaeology accepts items up to seven days old: its three publishers (The Guardian, Smithsonian Magazine, Archaeology Magazine) post a few items a week, and with 48 hours the topic was often empty. `feedWindowHours` in `worker/view.js` sets the window, and an empty topic page names the window that applies to it. Publisher feed timestamps determine dates. The updater removes duplicate URLs and tracking parameters, prefers specialist categories for duplicates, and selects up to 15 items per category (180 with twelve topics; validation accepts up to 200). One publisher fills at most 8 of a topic's 15 places while other publishers in that topic have eligible items left; places the others cannot fill go back to it (`topicPool` in `worker/rss-updates.js`). A refresh requires at least seven valid items from at least three publishers. Missing categories and failed feeds are disclosed in the edition's source note.
 
@@ -18,7 +18,7 @@ When a feed item carries a picture (`media:content`, `media:thumbnail` or an ima
 
 ### Pictures from article pages
 
-The ARTnews, Al Jazeera, Archaeology Magazine, TechCrunch, SVT Nyheter, BleepingComputer, The Record, NASA and Universe Today feeds carry no pictures. Inside Climate News has none in its feed or its `og:image`, so its stories go without. These feeds have `pageImages: true`. After the updater selects the edition, it fetches the article page for up to 12 of their stories per refresh, three at a time, and reads the page's `og:image`:
+The ARTnews, Al Jazeera, Archaeology Magazine, TechCrunch, SVT Nyheter, The Record, NASA and Universe Today feeds carry no pictures. Inside Climate News has none in its feed or its `og:image`, so its stories go without. These feeds have `pageImages: true`. After the updater selects the edition, it fetches the article page for up to 12 of their stories per refresh, three at a time, and reads the page's `og:image`:
 
 - The request uses the feed's host allowlist, redirect checks and 12-second timeout. The updater drops the query string first; Al Jazeera's `robots.txt` disallows its `traffic_source` parameter.
 - The updater reads at most 600 KB and stops at `</head>`. ARTnews pages end their head at about 450 KB.
@@ -27,9 +27,9 @@ The ARTnews, Al Jazeera, Archaeology Magazine, TechCrunch, SVT Nyheter, Bleeping
 - A story keeps a picture from the previous edition with the same URL, so the updater fetches each article page once while the story stays in the edition. A failed lookup leaves the story without a picture and the next refresh tries again.
 - `editorial/status.json` reports `pageImages` with attempts, pictures found and errors. An edition with page pictures that fails validation or the size limit is published without them.
 
-Cost and rate: one refresh makes 33 feed requests plus at most 12 page requests, 45 in all, below the 50 subrequests Workers Free allows per invocation. `scripts/check-topics.mjs` fails if feeds and page requests together exceed 46. Redirects count against that limit too. R2 reads and writes count against the separate limit of 1,000 calls to Cloudflare services. Each publisher receives a handful of page requests three times a day. CPU: parsing the 22 earlier feeds (1,283 KB) took 170.8 ms and the 12 candidate feeds for the new topics (858 KB) 51.9 ms, measured locally on 2026-10-28 (median of five runs, after download). The production refresh already exceeds the 10 ms CPU that Cloudflare documents for Workers Free cron runs and still completes.
+Cost and rate: one refresh makes 32 feed requests plus at most 12 page requests, 44 in all, below the 50 subrequests Workers Free allows per invocation. `scripts/check-topics.mjs` fails if feeds and page requests together exceed 46. Redirects count against that limit too. R2 reads and writes count against the separate limit of 1,000 calls to Cloudflare services. Each publisher receives a handful of page requests three times a day. CPU: parsing the 22 earlier feeds (1,283 KB) took 170.8 ms and the 12 candidate feeds for the new topics (858 KB) 51.9 ms, measured locally on 2026-10-28 (median of five runs, after download). The production refresh already exceeds the 10 ms CPU that Cloudflare documents for Workers Free cron runs and still completes.
 
-Robots and rights: on 2026-10-27 the `robots.txt` files of ARTnews, Al Jazeera and Archaeology Magazine allowed general crawlers on article paths, and on 2026-10-28 so did TechCrunch's and SVT's. TechCrunch blocks named AI crawlers; SVT allows search and retrieval and forbids AI training. BleepingComputer, NASA and Universe Today allowed general crawlers on article paths on 2026-10-28; The Record's `robots.txt` answered 404, which sets no rules. ARTnews and Al Jazeera block named AI crawlers; DailyTrophetBot makes no AI calls and does not read article text. Publishers set `og:image` for link previews. Daily Trophet shows it the way a link preview does: loaded from the publisher's host, beside the headline and a link to the article, with no stored copy.
+Robots and rights: on 2026-10-27 the `robots.txt` files of ARTnews, Al Jazeera and Archaeology Magazine allowed general crawlers on article paths, and on 2026-10-28 so did TechCrunch's and SVT's. TechCrunch blocks named AI crawlers; SVT allows search and retrieval and forbids AI training. NASA and Universe Today allowed general crawlers on article paths on 2026-10-28; The Record's `robots.txt` answered 404, which sets no rules. ARTnews and Al Jazeera block named AI crawlers; DailyTrophetBot makes no AI calls and does not read article text. Publishers set `og:image` for link previews. Daily Trophet shows it the way a link preview does: loaded from the publisher's host, beside the headline and a link to the article, with no stored copy.
 
 ### Feeds added (2026-10-28)
 
@@ -48,12 +48,11 @@ AllSides has not rated the new publishers, so their profiles say "not rated". Th
 
 ### Topics added (2026-10-28)
 
-Five topics came with eleven feeds. The window is 48 hours for all five. Counts are items inside 48 hours on 2026-10-28.
+Five topics came with ten feeds. The window is 48 hours for all five. Counts are items inside 48 hours on 2026-10-28.
 
 | Feed | Topic | In 48 h | Pictures |
 |---|---|---|---|
 | The Hacker News | Cybersecurity | 24 | in the feed (blogger.googleusercontent.com) |
-| BleepingComputer | Cybersecurity | 15 | `og:image` on bleepstatic.com |
 | The Record | Cybersecurity | 5 | `og:image` on cms.therecord.media |
 | NASA news releases | Space | 10 | `og:image` on assets.science.nasa.gov |
 | Universe Today | Space | 13 | `og:image` |
@@ -66,7 +65,7 @@ Five topics came with eleven feeds. The window is 48 hours for all five. Counts 
 
 The Guardian environment feed moved to `/uk/environment/rss`; the old address redirects, and each redirect costs a subrequest. Sweden has one publisher, so its topic page names SVT Nyheter as the source of more than two thirds of its stories.
 
-Left out: Krebs on Security (no item in 48 hours), ESA (none), Spaceflight Now (1), SpaceNews (4), Space.com (982 KB, close to the 1 MB limit), STAT (14 of 20 headlines are STAT+, paywalled), WHO and Folkhälsomyndigheten (no item in 48 hours), Carbon Brief (634 KB for 4 items), and Sveriges Radio Ekot for Sweden (it mixes foreign and domestic news, and Swedish Radio no longer maintains its open API).
+BleepingComputer was added and removed the same day: its feed answered the Worker with HTTP 403 on the first production refresh on 2026-10-28, while it answered 200 from a home connection. The project does not work around such blocks. Left out: Krebs on Security (no item in 48 hours), ESA (none), Spaceflight Now (1), SpaceNews (4), Space.com (982 KB, close to the 1 MB limit), STAT (14 of 20 headlines are STAT+, paywalled), WHO and Folkhälsomyndigheten (no item in 48 hours), Carbon Brief (634 KB for 4 items), and Sveriges Radio Ekot for Sweden (it mixes foreign and domestic news, and Swedish Radio no longer maintains its open API).
 
 ### Feeds tested and left out (2026-10-27)
 
