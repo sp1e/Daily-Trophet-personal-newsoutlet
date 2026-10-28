@@ -48,6 +48,7 @@ assert(sv.includes('name="language"')&&sv.includes('Artikelns språk')&&sv.inclu
 sv=await html('/?lang=sv&language=sv');
 assert(sv.includes('<option value="sv" selected>')&&sv.includes('ambassaden')&&!sv.includes('data-read-story="'+english[0].url.replace(/&/g,'&amp;')),'language=sv shows only Swedish stories');
 assert(sv.includes('language=sv'),'Links keep the language filter');
+assert(sv.includes('id="search" open>'),'The filter panel stays open while the language filter is active');
 en=await html('/?lang=en&language=en');
 assert(!en.includes('data-read-story="https://www.svt.se/nyheter/utrikes/ambassad')&&en.includes('<option value="en" selected>'));
 assert((await html('/?lang=en&language=xx')).includes('data-read-story="https://www.svt.se/nyheter/utrikes/ambassad'),'An unknown language shows every story');
