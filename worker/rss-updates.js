@@ -35,7 +35,7 @@ export function makeEdition(items, previous, failures, now=Date.now()) {
     const item=pool[i];if(!item||seen.has(item.url))continue;seen.add(item.url);
     const story={category:item.category,title:item.title,summary:excerpt(item.excerpt),
       source:item.source,url:item.url,date:item.date,type:'Feed item',access:'public-excerpt',
-      accessSv:'Mediets flödesutdrag; hela artikeln har inte kontrollerats',feedPublishedAt:new Date(item.timestamp).toISOString(),
+      accessSv:'Mediets flödesutdrag; hela artikeln har inte kontrollerats',feedPublishedAt:new Date(item.timestamp).toISOString(),...(item.lang?{lang:item.lang}:{}),
       // A story keeps the time it first entered an edition; one carried over from an edition without the field counts from that edition.
       firstSeen:prior.get(item.url)?.firstSeen||(prior.has(item.url)?previous.updatedAt:new Date(now).toISOString())};
     // A picture found on the article page earlier is kept, so each article page is fetched at most once.

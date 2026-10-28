@@ -18,8 +18,15 @@ export const feeds = [
   ['Ars Technica','Technology','https://feeds.arstechnica.com/arstechnica/index',['arstechnica.com'],['arstechnica.net','arstechnica.com']],
   ['Science News','Science','https://www.sciencenews.org/feed',['sciencenews.org'],['sciencenews.org']],
   ['ARTnews','Art','https://www.artnews.com/feed/',['artnews.com'],['artnews.com'],{pageImages:true}],
-  ['Al Jazeera','Geopolitics','https://www.aljazeera.com/xml/rss/all.xml',['aljazeera.com'],['aljazeera.com'],{pageImages:true}]
+  ['Al Jazeera','Geopolitics','https://www.aljazeera.com/xml/rss/all.xml',['aljazeera.com'],['aljazeera.com'],{pageImages:true}],
+  ['Ars Technica','AI','https://arstechnica.com/ai/feed/',['arstechnica.com'],['arstechnica.net','arstechnica.com']],
+  ['TechCrunch','AI','https://techcrunch.com/category/artificial-intelligence/feed/',['techcrunch.com'],['techcrunch.com'],{pageImages:true}],
+  ['The Kyiv Independent','War reports','https://kyivindependent.com/news-archive/rss/',['kyivindependent.com'],['kyivindependent.com']],
+  ['Ukrainska Pravda','War reports','https://www.pravda.com.ua/eng/rss/view_news/',['pravda.com.ua'],['pravda.com.ua']],
+  ['SVT Nyheter','Geopolitics','https://www.svt.se/nyheter/utrikes/rss.xml',['svt.se'],['svtstatic.se'],{pageImages:true,lang:'sv'}],
+  ['Computer Sweden','Technology','https://computersweden.se/feed/',['computersweden.se'],['computersweden.se'],{lang:'sv'}]
 // pageImages: the feed carries no pictures, so selected stories may use the article's og:image.
+// lang: the language the publisher writes in when it is not English.
 ].map(([source,category,url,hosts,imageHosts,options={}])=>({source,category,url,hosts,imageHosts,...options}));
 
 export function allowedUrl(value, hosts) {
@@ -104,7 +111,7 @@ export function parseFeed(xml, feed, now=Date.now()) {
     const title=plain(value(item.title)).slice(0,300);
     const excerpt=plain(value(item.description||item.summary||item['content:encoded']||item.content)).slice(0,3000);
     if(!Number.isFinite(timestamp)||timestamp>now+3600000||timestamp<now-feedWindowHours(feed.category)*3600000||!title||excerpt.length<60)return [];
-    return [{source:feed.source,category:feed.category,hosts:feed.hosts,url:u.href,title,
+    return [{source:feed.source,category:feed.category,hosts:feed.hosts,url:u.href,title,...(feed.lang?{lang:feed.lang}:{}),
       date:new Date(timestamp).toISOString().slice(0,10),timestamp,excerpt,...feedImage(item,feed.imageHosts)}];
   });
 }

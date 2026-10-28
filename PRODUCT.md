@@ -12,7 +12,7 @@ A story page offers a deep dive: the reader's own Claude or Codex, connected ove
 
 This week (`/week`) lists the headlines of the last 7 days' editions with search and a topic filter. It keeps headline, publisher, link and time only, so a reader can find a story that has left the edition.
 
-Search covers the current edition's headlines, summaries, and publisher names. Search and political-profile filters share a disclosure that stays open while either filter is active. Navigation retains language, topic, and search context.
+Search covers the current edition's headlines, summaries, and publisher names. Headlines stay in the language the publisher wrote them in; when an edition has both Swedish and English stories, readers can filter by article language. Search and political-profile filters share a disclosure that stays open while either filter is active. Navigation retains language, topic, and search context.
 
 At widths up to 700px, the masthead fits one row and the topics form a strip that scrolls sideways and stays at the top while reading, with a search button at its end. The Breaking box appears only while a story is marked as Breaking. The client collapses it into a native details element; its HTML starts open so readers without JavaScript can access it. The mobile overview title uses 40px type with a 1.08 line height.
 

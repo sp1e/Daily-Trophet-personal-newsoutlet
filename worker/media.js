@@ -11,4 +11,13 @@ export const profiles = {
   'Financial Times': { leaning: 'center', url: 'https://www.allsides.com/news-source/financial-times-media-bias' }
 };
 export const profileChecked = '2026-10-09';
+// Context for publishers AllSides has not rated, from a source we have read. It says nothing about a leaning.
+export const notes = {
+  'SVT Nyheter': {
+    sv: 'SVT är ett public service-företag. Lagen om public service kräver att programverksamheten utövas opartiskt och sakligt (2 kap. 5 §).',
+    en: 'SVT is a Swedish public service company. The Public Service Act requires its programming to be impartial and factual (chapter 2, section 5).',
+    url: 'https://data.riksdagen.se/dokument/sfs-2025-986.text',
+    label: { sv: 'Lag (2025:986) om public service', en: 'Public Service Act, SFS 2025:986 (Swedish)' }
+  }
+};
 export const methodology = 'https://www.allsides.com/about/media-bias-rating-methods';

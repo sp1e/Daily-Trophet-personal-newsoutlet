@@ -5,7 +5,7 @@
 // and search_archive gets the archive rows from a read function from index.js.
 import {categories,category,topicIds,feedWindowHours} from './view.js';
 import {checkDeepDive,ticketPattern,limits,keepDays} from './deep-dive.js';
-import {profiles,profileChecked,methodology} from './media.js';
+import {profiles,profileChecked,methodology,notes} from './media.js';
 import {searchArchive} from './archive.js';
 
 const modern=['2026-07-28'],legacy=['2025-11-25','2025-06-18','2025-03-26','2024-11-05'],supported=[...modern,...legacy];
@@ -62,11 +62,11 @@ function pickLimit(value,fallback,max) {
 }
 function profile(source) {
   const p=Object.hasOwn(profiles,source)?profiles[source]:null;
-  if(!p)return {provider:'AllSides',leaning:'not rated'};
+  if(!p)return {provider:'AllSides',leaning:'not rated',...(Object.hasOwn(notes,source)?{context:notes[source].en,contextSource:notes[source].url}:{})};
   return {provider:'AllSides',leaning:p.leaning,...(p.scope==='us-politics'?{scope:'US political news only'}:{}),...(p.confidence?{confidence:p.confidence}:{}),checked:profileChecked,url:p.url,methodology,note:'Describes the publisher, not this article.'};
 }
 function story(s,origin,updatedAt) {
-  return {title:clean(s.title),summary:clean(s.summary),...(s.sv?{titleSv:clean(s.sv.title),summarySv:clean(s.sv.summary)}:{}),topic:s.category,topicSv:category(s.category,'sv'),type:s.type,source:clean(s.source),date:s.date,...(s.feedPublishedAt?{publishedAt:s.feedPublishedAt}:{}),...(s.firstSeen?{firstSeen:s.firstSeen,newInEdition:s.firstSeen===updatedAt}:{}),url:s.url,readerUrl:origin+'/article?'+new URLSearchParams({url:s.url}),...(live(s)?{breaking:{reason:clean(s.breakingReason),reasonSv:clean(s.breakingReasonSv),until:s.breakingUntil}}:{})};
+  return {title:clean(s.title),summary:clean(s.summary),...(s.sv?{titleSv:clean(s.sv.title),summarySv:clean(s.sv.summary)}:{}),topic:s.category,topicSv:category(s.category,'sv'),type:s.type,source:clean(s.source),date:s.date,...(s.feedPublishedAt?{publishedAt:s.feedPublishedAt}:{}),...(s.lang?{language:s.lang}:{}),...(s.firstSeen?{firstSeen:s.firstSeen,newInEdition:s.firstSeen===updatedAt}:{}),url:s.url,readerUrl:origin+'/article?'+new URLSearchParams({url:s.url}),...(live(s)?{breaking:{reason:clean(s.breakingReason),reasonSv:clean(s.breakingReasonSv),until:s.breakingUntil}}:{})};
 }
 // Takes the first story of each topic, then the second, and so on.
 function alternate(stories) {

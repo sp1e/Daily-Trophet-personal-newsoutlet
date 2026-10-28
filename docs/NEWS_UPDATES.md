@@ -6,11 +6,11 @@ Daily Trophet runs its RSS updater and request queue on Cloudflare Workers and R
 
 The edition refreshes at 07:00, 12:00, and 20:00 Europe/Stockholm. Wrangler schedules the possible UTC hours; the Worker checks Stockholm time before fetching. An R2 slot marker prevents a completed scheduled run from being repeated. Daylight-saving boundaries are covered by tests.
 
-`worker/editorial-feeds.js` lists 16 feeds from BBC News, The Guardian, Ars Technica, Science News, Smithsonian Magazine, Archaeology Magazine (Archaeological Institute of America), ARTnews, and Al Jazeera. Category labels follow the feed section. General feeds cannot reliably distinguish every topic, and this selection does not provide comprehensive coverage.
+`worker/editorial-feeds.js` lists 22 feeds from BBC News, The Guardian, Ars Technica, Science News, Smithsonian Magazine, Archaeology Magazine (Archaeological Institute of America), ARTnews, Al Jazeera, TechCrunch, The Kyiv Independent, Ukrainska Pravda, SVT Nyheter and Computer Sweden. Category labels follow the feed section. General feeds cannot reliably distinguish every topic, and this selection does not provide comprehensive coverage.
 
 Items dated within the last 48 hours are eligible. History & Archaeology accepts items up to seven days old: its three publishers (The Guardian, Smithsonian Magazine, Archaeology Magazine) post a few items a week, and with 48 hours the topic was often empty. `feedWindowHours` in `worker/view.js` sets the window, and an empty topic page names the window that applies to it. Publisher feed timestamps determine dates. The updater removes duplicate URLs and tracking parameters, prefers specialist categories for duplicates, and selects up to 15 items per category (105 total). One publisher fills at most 8 of a topic's 15 places while other publishers in that topic have eligible items left; places the others cannot fill go back to it (`topicPool` in `worker/rss-updates.js`). A refresh requires at least seven valid items from at least three publishers. Missing categories and failed feeds are disclosed in the edition's source note.
 
-Headlines and excerpts remain in their source language. Excerpts are limited to 40 words. Entries are labelled **Feed item** and **Publisher excerpt; full article not checked**. The updater does not fetch full articles, bypass paywalls, independently verify claims, translate content, generate expanded summaries, or assign Breaking labels. Previously authored coverage is retained only when its canonical article URL remains in the edition.
+Headlines and excerpts remain in their source language. SVT Nyheter and Computer Sweden write in Swedish: their feeds have `lang: 'sv'`, and their stories carry `"lang": "sv"` in the edition. A story without `lang` is English; the edition accepts no other values. The front page and story page mark a headline or excerpt in the other language with a `lang` attribute, a Swedish story needs no Swedish summary, and the front page offers an article-language filter (`?language=sv` or `en`) when the edition has stories in both languages. Excerpts are limited to 40 words. Entries are labelled **Feed item** and **Publisher excerpt; full article not checked**. The updater does not fetch full articles, bypass paywalls, independently verify claims, translate content, generate expanded summaries, or assign Breaking labels. Previously authored coverage is retained only when its canonical article URL remains in the edition.
 
 Each story records `firstSeen`, the time it first entered an edition. A story carried over keeps its time; a story from an edition published before the field existed counts from that edition's `updatedAt`. The reader marks stories whose `firstSeen` equals the edition's `updatedAt` as **New**. When the browser remembers an earlier visit in `localStorage` (`wb_visit_v1`), the mark moves to the stories that arrived after that visit; the baseline stays fixed for the browser session. The Breaking box appears only while a story is marked as Breaking. Each topic shows how many stories come from each publisher and names a publisher that supplies more than two thirds.
 
@@ -18,7 +18,7 @@ When a feed item carries a picture (`media:content`, `media:thumbnail` or an ima
 
 ### Pictures from article pages
 
-The ARTnews, Al Jazeera and Archaeology Magazine feeds carry no pictures. These feeds have `pageImages: true`. After the updater selects the edition, it fetches the article page for up to 12 of their stories per refresh, three at a time, and reads the page's `og:image`:
+The ARTnews, Al Jazeera, Archaeology Magazine, TechCrunch and SVT Nyheter feeds carry no pictures. These feeds have `pageImages: true`. After the updater selects the edition, it fetches the article page for up to 12 of their stories per refresh, three at a time, and reads the page's `og:image`:
 
 - The request uses the feed's host allowlist, redirect checks and 12-second timeout. The updater drops the query string first; Al Jazeera's `robots.txt` disallows its `traffic_source` parameter.
 - The updater reads at most 600 KB and stops at `</head>`. ARTnews pages end their head at about 450 KB.
@@ -27,9 +27,24 @@ The ARTnews, Al Jazeera and Archaeology Magazine feeds carry no pictures. These 
 - A story keeps a picture from the previous edition with the same URL, so the updater fetches each article page once while the story stays in the edition. A failed lookup leaves the story without a picture and the next refresh tries again.
 - `editorial/status.json` reports `pageImages` with attempts, pictures found and errors. An edition with page pictures that fails validation or the size limit is published without them.
 
-Cost and rate: one refresh makes 16 feed requests plus at most 12 page requests, below the 50 subrequests Workers Free allows per invocation. Each publisher receives a handful of page requests three times a day.
+Cost and rate: one refresh makes 22 feed requests plus at most 12 page requests, 34 in all, below the 50 subrequests Workers Free allows per invocation. Redirects count against that limit too. R2 reads and writes count against the separate limit of 1,000 calls to Cloudflare services. Each publisher receives a handful of page requests three times a day.
 
-Robots and rights: on 2026-10-27 the `robots.txt` files of ARTnews, Al Jazeera and Archaeology Magazine allowed general crawlers on article paths. ARTnews and Al Jazeera block named AI crawlers; DailyTrophetBot makes no AI calls and does not read article text. Publishers set `og:image` for link previews. Daily Trophet shows it the way a link preview does: loaded from the publisher's host, beside the headline and a link to the article, with no stored copy.
+Robots and rights: on 2026-10-27 the `robots.txt` files of ARTnews, Al Jazeera and Archaeology Magazine allowed general crawlers on article paths, and on 2026-10-28 so did TechCrunch's and SVT's. TechCrunch blocks named AI crawlers; SVT allows search and retrieval and forbids AI training. ARTnews and Al Jazeera block named AI crawlers; DailyTrophetBot makes no AI calls and does not read article text. Publishers set `og:image` for link previews. Daily Trophet shows it the way a link preview does: loaded from the publisher's host, beside the headline and a link to the article, with no stored copy.
+
+### Feeds added (2026-10-28)
+
+Measured with `parseFeed` against the live feeds on 2026-10-28: feed size, items, items inside the topic window, items with a picture in the feed.
+
+| Feed | Topic | Size | Items | In window | Pictures |
+|---|---|---|---|---|---|
+| Ars Technica AI | AI | 76 KB | 20 | 8 | 8 |
+| TechCrunch AI | AI | 18 KB | 20 | 18 | 0, `og:image` on techcrunch.com |
+| The Kyiv Independent | War reports | 19 KB | 15 | 15 | 15 |
+| Ukrainska Pravda (English) | War reports | 71 KB | 20 | 20 | 20 |
+| SVT Nyheter utrikes | Geopolitics | 56 KB | 100 | 30 | 0, `og:image` on svtstatic.se |
+| Computer Sweden | Technology | 92 KB | 20 | 14 | 14 |
+
+AllSides has not rated the new publishers, so their profiles say "not rated". The AllSides site answered with a Cloudflare challenge on 2026-10-28, and the project does not work around such checks. For SVT the profile adds the impartiality requirement in the Public Service Act (SFS 2025:986, chapter 2, section 5) with a link to the law's text at riksdagen.se (`notes` in `worker/media.js`). Left out: Sveriges Radio Ekot (about half domestic news, which fits poorly in Geopolitics), Dagens Nyheter and Svenska Dagbladet (paywalled).
 
 ### Feeds tested and left out (2026-10-27)
 

@@ -27,6 +27,8 @@ The first four tools are read-only and read `briefing/current.json` from R2. `se
 | `search_archive` | `query` (required), `topic`, `days` (1–7, default 7), `limit` (1–50, default 20) | Headlines from the last days' editions where every query word starts a word in the headline or publisher. Each hit has `firstSeen` and `inEdition`; the archive keeps no excerpts. |
 | `save_deep_dive` | `ticket`, `url`, `title`, `text`, `sources` | Stores the reader's deep dive and returns the story page link. |
 
+Stories written in Swedish carry `language: "sv"`; a story without the field is English. A publisher AllSides has not rated may carry `context` and `contextSource` from a source the project has read (for SVT Nyheter, the Public Service Act).
+
 `topic` accepts the English keys (`Technology`, `War reports`), the English display names and the Swedish names. Input errors come back as tool results with `isError: true`, so the model can correct the call. Each tool checks its arguments before it reads storage.
 
 ## Prompts
