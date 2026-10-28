@@ -25,7 +25,7 @@ export async function canWrite(request,env) {
 }
 export function valid(data) {
   try {
-    if(!data || !date(data.edition) || !Number.isFinite(Date.parse(data.updatedAt)) || !Array.isArray(data.stories) || data.stories.length<7 || data.stories.length>120) return false;
+    if(!data || !date(data.edition) || !Number.isFinite(Date.parse(data.updatedAt)) || !Array.isArray(data.stories) || data.stories.length<7 || data.stories.length>200) return false;
     if(data.sourceNote!==undefined && (typeof data.sourceNote!=='string'||data.sourceNote.length>5000))return false;
     if(data.sourceNoteSv!==undefined && (typeof data.sourceNoteSv!=='string'||data.sourceNoteSv.length>5000))return false;
     if(new Set(data.stories.map(s=>s.url)).size!==data.stories.length)return false;

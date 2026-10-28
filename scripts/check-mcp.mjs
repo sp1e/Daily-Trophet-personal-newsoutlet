@@ -31,7 +31,8 @@ assert.deepEqual((await rpc({jsonrpc:'2.0',id:3,method:'ping'})).body.result,{})
 const call=async(name,args)=>(await rpc({jsonrpc:'2.0',id:4,method:'tools/call',params:{name,arguments:args}},{'mcp-protocol-version':'2025-11-25'})).body;
 let brief=parsed((await call('get_briefing',{})).result);
 assert.equal(brief.stories.length,20);assert.equal(brief.edition,initial.edition);
-assert.deepEqual(brief.stories.slice(0,categories.length).map(s=>s.topic),categories,'Without a topic the stories alternate between topics');
+const filled=categories.filter(c=>initial.stories.some(s=>s.category===c));
+assert.deepEqual(brief.stories.slice(0,filled.length).map(s=>s.topic),filled,'Without a topic the stories alternate between topics that have stories');
 assert(brief.stories.every(s=>s.url.startsWith('https://')&&s.readerUrl.startsWith(base+'/article?url=')));
 brief=parsed((await call('get_briefing',{topic:'Teknik',limit:5})).result);
 assert.equal(brief.topic,'Technology');assert.equal(brief.stories.length,5);assert(brief.stories.every(s=>s.topic==='Technology'));

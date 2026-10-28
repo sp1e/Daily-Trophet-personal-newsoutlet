@@ -15,7 +15,7 @@ export const brandMark=`<svg class="brand-mark" aria-hidden="true" viewBox="0 0 
   +`<g transform="rotate(-35 20 20)" stroke-width=".9"><path d="M1 20A19 5.5 0 0 1 39 20"/></g>`
   +`<g transform="translate(20 20) rotate(-22)"><circle r="13" fill="var(--bg)" stroke-width="1.5"/><g stroke-width=".8">${markParallels}${markMeridians}</g></g>`
   +`<g transform="rotate(-35 20 20)"><path d="M39 20A19 5.5 0 0 1 1 20" stroke-width=".9"/><g transform="translate(20 20)"><g class="bm-orbit"><g class="bm-ex"><g class="bm-ey"><circle r="2.6" fill="var(--accent)" stroke="none"/></g></g></g></g></g></svg>`;
-export const categories = ['Technology','Science','History & Archaeology','AI','Geopolitics','War reports','Art'];
+export const categories = ['Technology','Cybersecurity','Science','Space','Health','Climate','History & Archaeology','AI','Geopolitics','Sweden','War reports','Art'];
 // History and archaeology publishers post a few items a week, so that topic accepts older feed items.
 export const feedWindowHours = category => category==='History & Archaeology'?168:48;
 const feedWindow = (category,l) => {
@@ -23,8 +23,8 @@ const feedWindow = (category,l) => {
   return hours>48?(l==='sv'?'de senaste '+hours/24+' dagarna':'the last '+hours/24+' days'):(l==='sv'?'de senaste '+hours+' timmarna':'the last '+hours+' hours');
 };
 // Stable topic IDs keep saved category links valid when the navigation changes.
-export const topicIds = {Technology:0,Science:1,AI:2,Geopolitics:3,'War reports':4,Art:6,'History & Archaeology':7};
-const names = { en: ['Technology','Science','History & Archaeology','AI','Geopolitics','War and conflicts','Art and culture'], sv: ['Teknik','Vetenskap','Historia & Arkeologi','AI','Geopolitik','Krig och konflikter','Konst och kultur'] };
+export const topicIds = {Technology:0,Science:1,AI:2,Geopolitics:3,'War reports':4,Art:6,'History & Archaeology':7,Climate:8,Cybersecurity:9,Sweden:10,Space:11,Health:12};
+const names = { en: ['Technology','Cybersecurity','Science','Space','Health and medicine','Climate and environment','History & Archaeology','AI','Geopolitics','Sweden','War and conflicts','Art and culture'], sv: ['Teknik','Cybersäkerhet','Vetenskap','Rymden','Hälsa och medicin','Klimat och miljö','Historia & Arkeologi','AI','Geopolitik','Sverige','Krig och konflikter','Konst och kultur'] };
 export const types = { Reporting: 'Nyheter', Analysis: 'Analys', Opinion: 'Opinion', Review: 'Recension', Feature: 'Reportage', Roundup: 'Översikt', 'Feed item': 'Flödesartikel' };
 const leanings = {
   en: { left:'Left', 'lean-left':'Lean left', center:'Center', 'lean-right':'Lean right', right:'Right', unknown:'Not rated' },
@@ -50,7 +50,7 @@ export function media(source,l) {
 
 export const storyLeaning=s=>profiles[s.source]?.scope?'unknown':profiles[s.source]?.leaning||'unknown';
 const unreadDot=()=>'<span class="unread-dot" data-unread-dot hidden aria-hidden="true"></span><span class="sr-only" data-unread-text></span>';
-const homes={'BBC News':'https://www.bbc.com/news','The Guardian':'https://www.theguardian.com','Ars Technica':'https://arstechnica.com','Science News':'https://www.sciencenews.org','ARTnews':'https://www.artnews.com','Al Jazeera':'https://www.aljazeera.com','The New York Times':'https://www.nytimes.com','Reuters':'https://www.reuters.com','AP':'https://apnews.com','TechCrunch':'https://techcrunch.com','The Kyiv Independent':'https://kyivindependent.com','Ukrainska Pravda':'https://www.pravda.com.ua/eng/','SVT Nyheter':'https://www.svt.se/nyheter/utrikes/','Computer Sweden':'https://computersweden.se'};
+const homes={'BBC News':'https://www.bbc.com/news','The Guardian':'https://www.theguardian.com','Ars Technica':'https://arstechnica.com','Science News':'https://www.sciencenews.org','ARTnews':'https://www.artnews.com','Al Jazeera':'https://www.aljazeera.com','The New York Times':'https://www.nytimes.com','Reuters':'https://www.reuters.com','AP':'https://apnews.com','TechCrunch':'https://techcrunch.com','The Kyiv Independent':'https://kyivindependent.com','Ukrainska Pravda':'https://www.pravda.com.ua/eng/','SVT Nyheter':'https://www.svt.se/nyheter/utrikes/','Computer Sweden':'https://computersweden.se','Inside Climate News':'https://insideclimatenews.org','The Hacker News':'https://thehackernews.com','BleepingComputer':'https://www.bleepingcomputer.com','The Record':'https://therecord.media','NASA':'https://www.nasa.gov/news/','Universe Today':'https://www.universetoday.com','KFF Health News':'https://kffhealthnews.org'};
 const sourceLinks=stories=>[...new Set(stories.map(s=>s.source))].filter(s=>homes[s]).map(s=>external(homes[s],s)).join('');
 const readerHref=(s,l)=>'/article?'+new URLSearchParams({url:s.url,lang:l});
 // Publisher images load from the publisher's own host without a referrer. The headline carries the meaning.

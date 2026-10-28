@@ -29,6 +29,8 @@ The first four tools are read-only and read `briefing/current.json` from R2. `se
 
 Stories written in Swedish carry `language: "sv"`; a story without the field is English. A publisher AllSides has not rated may carry `context` and `contextSource` from a source the project has read (for SVT Nyheter, the Public Service Act).
 
+The twelve topics are Technology, Cybersecurity, Science, Space, Health, Climate, History & Archaeology, AI, Geopolitics, Sweden, War reports and Art. A topic without stories in the current edition still appears in `list_topics` with `stories: 0`.
+
 `topic` accepts the English keys (`Technology`, `War reports`), the English display names and the Swedish names. Input errors come back as tool results with `isError: true`, so the model can correct the call. Each tool checks its arguments before it reads storage.
 
 ## Prompts

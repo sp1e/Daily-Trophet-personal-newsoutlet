@@ -98,6 +98,42 @@ const conflict=()=>{
     +`<path class="em-ink em-dash" d="${front}" mask="url(#em-front)"/>`+dot(127,42,2.6,2.3)+ping(127,42,2.6,2.4)+ping(127,42,2.6,3.4));
 };
 
+const cyber=()=>{
+  const traces=[['M8 56H58L70 44H100',.2],['M140 56H172L184 68H232',.35],['M18 20H68L82 34H100',.5],['M140 44H188L202 28H230',.65]];
+  return svg(240,traces.map(([d,t])=>line(d,'faint',t,.7)).join('')+[[8,56],[232,68],[18,20],[230,28]].map(([x,y],i)=>node(x,y,3,.6+i*.1)).join('')
+    +line('M100 36H140V74H100Z','ink',.9,.9)+line('M108 36V26A12 12 0 0 1 132 26V36','ink',1.3,.6)
+    +line(ring(120,51,4),'soft',1.8,.4)+line('M120 55V64','soft',2,.3)
+    +traces.map(([d],i)=>pulse(d,2.3+i*.2,.6)).join('')+dot(120,51,1.6,3.4));
+};
+
+const space=()=>{
+  const stars=[[20,14],[48,62],[92,10],[206,12],[228,52],[176,70]].map(([x,y],i)=>dot(x,y,1.3,.2+i*.12)).join('');
+  return svg(240,stars+line(ring(130,40,20),'ink',.4,1)+line('M117 32C121 27 127 25 134 26','faint',1.3,.4)
+    +`<g transform="translate(130 40) rotate(-14)">${line(ellipse(42,9),'soft',.9,.9)}<g class="em-orbit" style="--d:2.4s;--t:1.6s">${orbiter(42,9,1.6,2.4,1)}</g></g>`
+    +ping(206,12,1.3,2.6));
+};
+
+const health=()=>{
+  const ecg='M4 46H72L82 46L90 26L100 64L110 14L120 56L126 46H236';
+  return svg(240,line('M4 76H236','faint',0,.8)+line(ecg,'ink',.3,1.6)+pulse(ecg,2.1,1.2)
+    +line('M188 16H198V6H208V16H218V26H208V36H198V26H188Z','soft',1.2,.9)+dot(110,14,1.8,1.9)+ping(110,14,2,3.3));
+};
+
+const climate=()=>{
+  const rise='M8 58C40 56 70 54 96 48C122 42 146 32 170 24';
+  return svg(240,line('M0 64H240','faint',0,.8)+line('M0 72C20 68 40 76 60 72C80 68 100 76 120 72','soft',.2,.8)+line('M120 72C140 68 160 76 180 72C200 68 220 76 240 72','soft',.35,.8)
+    +line(ring(206,22,10),'soft',.4,.8)+line(rise,'ink',.8,1.4)+pulse(rise,2.3,1)
+    +node(96,48,3.2,1.5)+node(170,24,3.2,2.1)+ping(170,24,3.2,3.2)+dot(170,24,1.6,3.3));
+};
+
+const sweden=()=>{
+  const pin='M84 56C72 42 66 34 66 26A18 18 0 0 1 102 26C102 34 96 42 84 56Z';
+  return svg(240,[18,34,50,66].map((y,i)=>line(`M4 ${y}H${130-i*6}`,'faint',i*.08,.7)).join('')
+    +line('M168 2C158 14 166 26 156 38C146 50 156 60 146 70C142 74 144 78 140 80','soft',.3,1.3)
+    +line('M190 6C184 20 192 30 186 44','faint',.7,.9)+line('M208 30C202 40 210 52 204 62','faint',.9,.8)
+    +line(pin,'ink',1.2,.9)+line(ring(84,26,6),'soft',1.8,.5)+dot(84,26,2,2.4)+ping(84,26,6,2.6));
+};
+
 const art=()=>svg(240,line('M0 4H240','faint',0,.8)+line('M0 76H240','faint',.1,.8)
   +line('M6 12H106V66H6Z','ink',.2,.9)+line('M12 18H100V60H12Z','faint',.45,.8)+line('M44 12L56 5L68 12','soft',.9,.4)
   +line('M12 50C30 40 44 47 58 43C72 39 86 45 100 41','soft',1.1,.8)+line('M12 56C34 50 62 58 100 52','faint',1.25,.7)
@@ -107,7 +143,7 @@ const art=()=>svg(240,line('M0 4H240','faint',0,.8)+line('M0 76H240','faint',.1,
   +line('M192 52H228V76H192Z','ink',.5,.8)+line(ring(210,40,12),'soft',1.3,.9)+line('M203 34A8 8 0 0 1 211 31','faint',2.2,.4));
 
 // Keys follow the stable topic IDs in view.js; 'all' is the overview.
-const drawings={all:overview,Technology:technology,Science:science,'History & Archaeology':history,AI:ai,Geopolitics:geopolitics,'War reports':conflict,Art:art};
+const drawings={all:overview,Technology:technology,Science:science,'History & Archaeology':history,AI:ai,Geopolitics:geopolitics,'War reports':conflict,Art:art,Cybersecurity:cyber,Space:space,Health:health,Climate:climate,Sweden:sweden};
 // The globe turns without end, so readers can pause it.
 export const emblem=(topic,l='sv')=>topic==='all'
   ?`<button type="button" class="emblem-toggle" data-emblem-toggle aria-pressed="false" aria-label="${l==='sv'?'Pausa animationen':'Pause animation'}">${overview()}</button>`

@@ -11,6 +11,7 @@ const checks = [
   ['scripts/check-deep-dive.mjs'],
   ['scripts/check-archive.mjs'],
   ['scripts/check-languages.mjs'],
+  ['scripts/check-topics.mjs'],
   ['--test', 'worker/comparison.test.mjs']
 ];
 for (const args of checks) {

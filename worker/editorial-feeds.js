@@ -24,7 +24,18 @@ export const feeds = [
   ['The Kyiv Independent','War reports','https://kyivindependent.com/news-archive/rss/',['kyivindependent.com'],['kyivindependent.com']],
   ['Ukrainska Pravda','War reports','https://www.pravda.com.ua/eng/rss/view_news/',['pravda.com.ua'],['pravda.com.ua']],
   ['SVT Nyheter','Geopolitics','https://www.svt.se/nyheter/utrikes/rss.xml',['svt.se'],['svtstatic.se'],{pageImages:true,lang:'sv'}],
-  ['Computer Sweden','Technology','https://computersweden.se/feed/',['computersweden.se'],['computersweden.se'],{lang:'sv'}]
+  ['Computer Sweden','Technology','https://computersweden.se/feed/',['computersweden.se'],['computersweden.se'],{lang:'sv'}],
+  ['The Hacker News','Cybersecurity','https://feeds.feedburner.com/TheHackersNews',['thehackernews.com'],['blogger.googleusercontent.com']],
+  ['BleepingComputer','Cybersecurity','https://www.bleepingcomputer.com/feed/',['bleepingcomputer.com'],['bleepstatic.com'],{pageImages:true}],
+  ['The Record','Cybersecurity','https://therecord.media/feed',['therecord.media'],['therecord.media'],{pageImages:true}],
+  ['NASA','Space','https://www.nasa.gov/news-release/feed/',['nasa.gov'],['nasa.gov'],{pageImages:true}],
+  ['Universe Today','Space','https://www.universetoday.com/rss.xml',['universetoday.com'],['universetoday.com'],{pageImages:true}],
+  ['The Guardian','Health','https://www.theguardian.com/society/health/rss',['theguardian.com'],['guim.co.uk']],
+  ['BBC News','Health','https://feeds.bbci.co.uk/news/health/rss.xml',['bbc.com','bbc.co.uk'],['bbci.co.uk']],
+  ['KFF Health News','Health','https://kffhealthnews.org/feed/',['kffhealthnews.org'],['kffhealthnews.org']],
+  ['The Guardian','Climate','https://www.theguardian.com/uk/environment/rss',['theguardian.com'],['guim.co.uk']],
+  ['Inside Climate News','Climate','https://insideclimatenews.org/feed/',['insideclimatenews.org'],['insideclimatenews.org']],
+  ['SVT Nyheter','Sweden','https://www.svt.se/nyheter/inrikes/rss.xml',['svt.se'],['svtstatic.se'],{pageImages:true,lang:'sv'}]
 // pageImages: the feed carries no pictures, so selected stories may use the article's og:image.
 // lang: the language the publisher writes in when it is not English.
 ].map(([source,category,url,hosts,imageHosts,options={}])=>({source,category,url,hosts,imageHosts,...options}));
@@ -194,7 +205,7 @@ export async function collectFeeds(fetcher=fetch, now=Date.now()) {
     found.push(...results.flat());
   }
   const seen=new Set();
-  const priority=c=>['AI','History & Archaeology','War reports','Art','Science','Technology','Geopolitics'].indexOf(c);
+  const priority=c=>['AI','Cybersecurity','Space','Health','Climate','Sweden','History & Archaeology','War reports','Art','Science','Technology','Geopolitics'].indexOf(c);
   const items=found.sort((a,b)=>priority(a.category)-priority(b.category)||b.timestamp-a.timestamp).filter(x=>!seen.has(x.url)&&seen.add(x.url));
   return {items,errors};
 }

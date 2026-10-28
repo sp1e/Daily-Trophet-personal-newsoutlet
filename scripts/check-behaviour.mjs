@@ -5,9 +5,11 @@ import {categories, topicIds, esc, page} from '../worker/view.js';
 
 assert(valid(initial));
 assert(initial.stories.length>=70);
-for(const category of categories)assert(initial.stories.filter(s=>s.category===category).length>=10);
+// The bundled edition predates the five topics added on 2026-10-28; they fill from the first feed refresh.
+const bundled=['Technology','Science','History & Archaeology','AI','Geopolitics','War reports','Art'];
+for(const category of bundled)assert(initial.stories.filter(s=>s.category===category).length>=10);
 assert(initial.stories.every(s=>s.sv?.title&&s.sv?.summary));
-assert.deepEqual(categories,['Technology','Science','History & Archaeology','AI','Geopolitics','War reports','Art']);
+assert.deepEqual(categories,['Technology','Cybersecurity','Science','Space','Health','Climate','History & Archaeology','AI','Geopolitics','Sweden','War reports','Art']);
 const removed=structuredClone(initial);removed.stories[0].category='Gaming';assert(!valid(removed));
 const overview=page(initial,'sv');
 const navigation=overview.slice(overview.indexOf('<nav'),overview.indexOf('</nav>'));
@@ -22,7 +24,7 @@ const pictured=structuredClone(initial);pictured.stories[0].image='https://i.gui
 assert(page(pictured,'sv').includes('referrerpolicy="no-referrer"'));
 const sv=page(initial,'sv'),en=page(initial,'en');
 assert(sv.includes('<html lang="sv">')&&en.includes('<html lang="en">'));
-assert.equal((sv.match(/<details class="more">/g)||[]).length,categories.length);
+assert.equal((sv.match(/<details class="more">/g)||[]).length,bundled.length);
 assert(sv.includes('USA-politik')&&en.includes('US politics'));
 assert(sv.includes('Ej bedömd')&&en.includes('Not rated'));
 assert(sv.includes('låg/inledande')&&en.includes('low/initial'));

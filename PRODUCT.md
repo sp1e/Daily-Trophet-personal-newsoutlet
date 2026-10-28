@@ -1,6 +1,6 @@
 # Daily Trophet
 
-Daily Trophet collects publisher headlines, short RSS excerpts, and links to original articles. Readers can choose a topic, compare publishers, and find alternative sources. The interface supports English and Swedish; new feed content stays in its source language. Existing authored summaries can remain on matching articles.
+Daily Trophet collects publisher headlines, short RSS excerpts, and links to original articles. Readers can choose one of twelve topics (Technology, Cybersecurity, Science, Space, Health and medicine, Climate and environment, History & Archaeology, AI, Geopolitics, Sweden, War and conflicts, Art and culture), compare publishers, and find alternative sources. The interface supports English and Swedish; new feed content stays in its source language. Existing authored summaries can remain on matching articles.
 
 Cloudflare refreshes the edition at 07:00, 12:00, and 20:00 Europe/Stockholm. RSS updates do not research full articles, assign Breaking labels, translate text, or generate expanded summaries. Summary requests enter a manual review queue without a promised response time.
 
