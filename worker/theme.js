@@ -1,3 +1,5 @@
+import {lookBoot,lookStyles} from './look.js';
+
 // Apply the preference before styles paint; storage is optional.
 export const themeBoot = String.raw`(() => {
   let saved;
@@ -5,7 +7,7 @@ export const themeBoot = String.raw`(() => {
   const dark = saved === 'dark' || (saved !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   try { if (localStorage.getItem('wb_motion_v1') === 'paused') document.documentElement.dataset.motion = 'paused'; } catch (_) {}
-})();`;
+})();` + lookBoot;
 
 export function themeToggle(language) {
   const sv = language === 'sv';
@@ -53,4 +55,4 @@ export const themeStyles = `
 .theme-toggle:hover{color:var(--ink)}.theme-toggle svg{flex-shrink:0}.theme-sun{display:none}
 [data-theme="dark"] .theme-moon{display:none}[data-theme="dark"] .theme-sun{display:block}
 @media(max-width:700px){.theme-toggle{min-width:44px}.theme-toggle [data-theme-label]{display:none}}
-`;
+` + lookStyles;

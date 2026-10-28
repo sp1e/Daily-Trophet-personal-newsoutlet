@@ -5,6 +5,7 @@ const checks = [
   ['scripts/check-behaviour.mjs'],
   ['scripts/check-reader-features.mjs'],
   ['scripts/check-theme.mjs'],
+  ['scripts/check-look.mjs'],
   ['scripts/check-stillhet.mjs'],
   ['scripts/check-cloudflare.mjs'],
   ['scripts/check-mcp.mjs'],

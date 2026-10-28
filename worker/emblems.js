@@ -126,12 +126,18 @@ const climate=()=>{
     +node(96,48,3.2,1.5)+node(170,24,3.2,2.1)+ping(170,24,3.2,3.2)+dot(170,24,1.6,3.3));
 };
 
+// Sweden from Natural Earth 1:50m (public domain), sinusoidal projection on 15°E, simplified to 0.4 units.
+// The coast draws first, then the cities light up from Malmö to Kiruna and a pulse runs between them.
+const swedenCoast='M5 85.8L5.3 86.8L6.1 86.7L6.9 83.7L6.5 81.3L7.6 79L10 77.1L10.5 74.2L9.5 69.7L11.2 69.3L11.9 66.9L9.2 63.8L10 59.2L9.4 56.7L9.9 53.4L9.2 51L10 48.5L12.3 45.2L13.8 44.6L16.5 45.1L16.9 44.4L17 41.4L15.5 40.4L18.5 34.5L18.7 27.8L20.4 27.5L21.8 26.3L21.6 24.8L24.7 20.2L24 16.5L24.8 16.1L25.7 13.3L27.3 11.6L29.2 12.8L29.9 10.8L29.7 8.2L30.3 7.9L35.2 9.6L36 8.6L35.1 8L36 5.5L35.2 4.1L36.7 4L41.2 8.2L43.9 9.5L46.8 12.8L46.8 16.9L47.7 17.2L47.7 19.6L49.2 22.2L48.9 26.8L50.9 30.4L49.3 30.2L47.5 31L46.1 29.9L45.5 30.5L45 30L44.8 32.1L43.7 32.7L43.6 33.6L42.6 33.7L42.9 34.9L42.1 34.4L42.9 36L41.6 38.6L42.7 40.8L43.1 42.1L41.7 43.8L41 46.3L38.1 48.4L37.5 49.6L36.2 49.5L35.1 51.4L33.6 51.9L32.5 53.4L33.3 53.5L33.1 54.2L32.1 55.1L31.1 54.3L31.7 56.6L30.2 57.9L29.2 57.8L30.3 59.7L29.4 62.7L29.8 64.1L28.7 63.8L28.5 65L29.2 72.2L30.5 72.7L30.9 73.5L32.1 73.1L36 77.7L36.6 79.9L32.6 83.2L33.3 83.5L35.1 82.9L35.3 83.4L34.5 83.7L34 85.2L28.7 88.9L25.4 89.1L27.9 89.5L28.5 90.3L27.3 90.7L27.9 92.5L27 95.8L27.5 98.4L26.8 100.3L27 101.9L24.4 109.3L18.9 109.6L19.1 110.4L18.2 110.2L16.6 112L17.2 114.5L16.4 115.6L14.7 115.3L12.4 116L10.4 115.5L10.9 112.7L8.8 108.3L10.2 108.5L9.6 107.1L10.6 107L10.7 105.6L8.7 103.2L7.3 98.8L6.9 99L6.6 96.9L6 96.6L5.9 94.5L4.9 93.3L4.9 91.5L4.1 91.3L4 86.2L4.2 85.5L5 85.8Z';
+const swedenIslands='M38 95.6L36.9 96.7L37.5 99.2L35.7 101.1L35.1 102.6L34.3 103.1L34.5 102.4L34 97.9L35.7 95.7L36.8 95.6L37.2 95L38 95.6ZM27.2 108.3L26.7 108.7L26.6 108.1L26.6 106L29.1 99.9L29.6 99.9L27.2 108.3Z';
 const sweden=()=>{
-  const pin='M84 56C72 42 66 34 66 26A18 18 0 0 1 102 26C102 34 96 42 84 56Z';
-  return svg(240,[18,34,50,66].map((y,i)=>line(`M4 ${y}H${130-i*6}`,'faint',i*.08,.7)).join('')
-    +line('M168 2C158 14 166 26 156 38C146 50 156 60 146 70C142 74 144 78 140 80','soft',.3,1.3)
-    +line('M190 6C184 20 192 30 186 44','faint',.7,.9)+line('M208 30C202 40 210 52 204 62','faint',.9,.8)
-    +line(pin,'ink',1.2,.9)+line(ring(84,26,6),'soft',1.8,.5)+dot(84,26,2,2.4)+ping(84,26,6,2.6));
+  const cities=[[11,113.9],[7,96.7],[33,83.4],[29,58.4],[39.2,46.6],[36.4,13.6]]; // Malmö, Göteborg, Stockholm, Sundsvall, Umeå, Kiruna
+  const route='M'+cities.map(([x,y])=>`${x} ${y}`).join('L');
+  return svg(100,[12.5,45.2,77.9,110.6].map((y,i)=>line(`M0 ${y}H100`,'faint',i*.08,.7)).join('')+line('M42.2 0V124','faint',.3,.8)
+    +`<g transform="translate(22 0)"><path class="em-tint" d="${swedenCoast}${swedenIslands}" style="--t:2.1s"/>`
+    +line(swedenCoast,'ink',.2,2)+line(swedenIslands,'soft',1.5,.6)
+    +line(route,'faint',2,.8)+cities.map(([x,y],i)=>node(x,y,2.4,2.2+i*.1)).join('')
+    +pulse(route,2.8,1.2)+ping(33,83.4,2.4,3.3)+dot(33,83.4,1.3,3.4)+'</g>','map',124);
 };
 
 const art=()=>svg(240,line('M0 4H240','faint',0,.8)+line('M0 76H240','faint',.1,.8)
@@ -183,7 +189,8 @@ export const emblemStyles=`
 @keyframes em-ex{0%,100%{transform:translateX(calc(var(--a) * -1));animation-timing-function:cubic-bezier(.37,0,.63,1)}50%{transform:translateX(var(--a));animation-timing-function:cubic-bezier(.37,0,.63,1)}}
 @keyframes em-ey{0%,50%{transform:translateY(0);animation-timing-function:cubic-bezier(.61,1,.88,1)}25%{transform:translateY(var(--b));animation-timing-function:cubic-bezier(.12,0,.39,0)}75%{transform:translateY(calc(var(--b) * -1));animation-timing-function:cubic-bezier(.12,0,.39,0)}100%{transform:translateY(0)}}
 .emblem-globe{width:auto;max-width:none;height:clamp(108px,10.4vw,150px);aspect-ratio:168/120}
-@media(max-width:700px){.emblem{height:46px;--sw:2.1}.emblem-globe{height:86px;--sw:1.8}}
+.emblem-map{width:auto;max-width:none;height:clamp(112px,10.8vw,156px);aspect-ratio:100/124}
+@media(max-width:700px){.emblem{height:46px;--sw:2.1}.emblem-globe{height:86px;--sw:1.8}.emblem-map{height:96px;--sw:1.6}}
 @media(max-width:370px){.emblem-globe{height:80px}}
 @media(prefers-reduced-motion:reduce){.emblem *{animation:none!important}.emblem{animation:em-fade .6s ease both}}
 `;

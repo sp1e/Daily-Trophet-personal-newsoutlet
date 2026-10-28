@@ -1,4 +1,5 @@
 import {themeClient} from './theme.js';
+import {lookClient} from './look.js';
 // Browser-local read receipts; reading an original article link is the explicit trigger.
 const readClient = String.raw`(() => {
   const state = JSON.parse(document.getElementById('brief-state').textContent);
@@ -162,4 +163,4 @@ export const emblemReplay = String.raw`(() => {
     animations.forEach(a => { a.cancel(); a.play(); });
   });
 })();`;
-export default themeClient + "\n" + readClient + "\n" + mobileDisclosures + "\n" + topicStrip + "\n" + mediaClient + "\n" + emblemReplay;
+export default themeClient + "\n" + readClient + "\n" + mobileDisclosures + "\n" + topicStrip + "\n" + mediaClient + "\n" + emblemReplay + "\n" + lookClient;
