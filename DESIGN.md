@@ -133,8 +133,8 @@ Manrope is embedded under its font license in `worker/styles.js`, with a sans-se
 - Lead headline: the `headline` token; 35px up to 700px and 32px up to 370px.
 - Supporting headline: 24px on desktop and 25px on mobile.
 - Article headline: the `reader-headline` token; 36px up to 700px and 33px up to 370px.
-- Body: 15px/1.7. Overview summaries use line height 1.8; lead and mobile summaries use 16px. Article introductions use 20px/1.85, or 19px/1.85 on mobile. Longer summaries have a 70ch maximum width.
-- Metadata and controls: 12px labels; publisher names use weight 650. Dates and counts use tabular numerals.
+- Body: 15px/1.7. Overview summaries use line height 1.8; lead and mobile summaries use 16px, at 1.7 line height on mobile. Article introductions use 20px/1.85, or 19px/1.85 on mobile. Longer summaries have a 70ch maximum width.
+- Metadata and controls: 12px labels, 13px on mobile; publisher names use weight 650. Dates and counts use tabular numerals. A story's language, source-type and access notes share one line, separated by a middle dot.
 
 Keep source context after the headline. Distinguish headlines, summaries, and metadata through size and spacing.
 
@@ -144,7 +144,7 @@ The centered page has a 1440px maximum width and 52px side padding. Padding decr
 
 The overview pairs a 195px topic rail with a flexible reading area, separated by 66px. At 1100px these become 175px and 35px. Lead and supporting columns use a 1.5:1 ratio and a 48px gap. At 850px the lead stacks above two supporting stories; at 700px the content uses one column. Above 700px the topic rail stays in view while the page scrolls. A topic page shows every article in the topic: the lead, two supporting stories and the rest in the lower grid.
 
-On mobile, topic selection and search precede the overview heading. The client collapses Topics and Breaking at widths up to 700px and opens them above that breakpoint. Both arrive open in HTML for access without JavaScript. Crossing the breakpoint resets their disclosure state; readers can operate them with a keyboard or pointer.
+At widths up to 700px the masthead fits one row: the theme button shows only its icon and the language links show SV and EN, while their accessible names stay Svenska and English. The topics become a strip that scrolls sideways and sticks to the top of the viewport while the reader scrolls. The client scrolls the active topic into view, and a search button at the end of the strip opens the search disclosure and focuses its field. The strip works without JavaScript. The client collapses Breaking at widths up to 700px and opens it above that breakpoint; it arrives open in HTML.
 
 The article reader uses a 1.6:1 ratio, a source column at least 280px wide, and a 72px gap. At 850px comparisons move below the article, with sources in two columns; at 700px sources use one column.
 
@@ -168,16 +168,16 @@ A story with a publisher picture loads it from that feed's own image host, lazil
 
 Search and profile inputs use surface/ink/line colors, 4px corners, at least 44px height, and 9px 10px padding. Their text is 12px on desktop and 16px on mobile. The filter disclosure starts closed and opens when a search or profile filter is active. GET forms retain language and topic; language and topic links retain search and profile filters.
 
-Topic links use 13px text, at least 44px height, and 8px 10px padding. The active topic uses accent/on-accent and weight 600. Other links use muted/ink on hover. Mobile topic links use 12px text and 8px padding, wrapping inside the open disclosure.
+Topic links use 13px text, at least 44px height, and 8px 10px padding. The active topic uses accent/on-accent and weight 600. Other links use muted/ink on hover. Mobile topic links keep 13px text and 8px 10px padding on one line in the strip; the strip fades out at its right edge.
 
-The theme button combines text with an inline day/night SVG and has a minimum height of 44px. `aria-pressed` indicates dark mode. The client follows system preference until the reader chooses a theme and stores explicit choices in `wb_theme_v1` where possible. Without JavaScript, the button stays hidden and the base theme is light.
+The theme button combines text with an inline day/night SVG and has a minimum height of 44px. On mobile it shows only the icon at 44 by 44px; its label names the action. `aria-pressed` indicates dark mode. The client follows system preference until the reader chooses a theme and stores explicit choices in `wb_theme_v1` where possible. Without JavaScript, the button stays hidden and the base theme is light.
 
 The connect page (`/connect`) uses the article reader's headline and introduction sizes in a single 760px column. The server address sits in a muted code box with a copy button that appears only when the clipboard is available. Sections are divided by rules. The footer of every page links to it; footer links are underlined in the line colour and have a 44px target.
 
-Topics, Breaking, search, publisher profiles, and methodology use native details/summary with visible state indicators and at least 44px targets. Breaking precedes the lead story and remains visible across filters.
+Breaking, search, publisher profiles, and methodology use native details/summary with visible state indicators and at least 44px targets. Breaking precedes the lead story and remains visible across filters.
 
 ## Maintenance rules
 
-Preserve Manrope and the current heading hierarchy. Use semantic colors in both themes. Keep Topics and Breaking open in server HTML. Retain source-methodology qualifiers beside disclosures.
+Preserve Manrope and the current heading hierarchy. Use semantic colors in both themes. Keep Breaking open in server HTML. Retain source-methodology qualifiers beside disclosures.
 
 Keep the overview's flat article layout. The mobile overview heading is 40px; do not restore the former 54px size. Publisher political profiles describe outlets and must not imply article reliability.

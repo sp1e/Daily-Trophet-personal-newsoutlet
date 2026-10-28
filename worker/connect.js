@@ -1,6 +1,6 @@
 import {themeBoot,themeToggle,themeStyles,themeClient} from './theme.js';
 import styles from './styles.js';
-import {esc,brandMark} from './view.js';
+import {esc,brandMark,languageLinks} from './view.js';
 
 // How to add the read-only MCP server (worker/mcp.js) to Claude and other MCP clients.
 const copy={
@@ -36,7 +36,7 @@ export function connectPage(l,origin) {
   const t=copy[l],endpoint=origin+'/mcp',command=`claude mcp add --transport http daily-trophet ${endpoint}`;
   const list=(items,tag='ul')=>`<${tag}>${items.map(i=>`<li>${i}</li>`).join('')}</${tag}>`;
   return `<!doctype html><html lang="${l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${t.title} — Daily Trophet</title><meta name="description" content="${esc(t.lead)}"><link rel="icon" href="/favicon.svg"><script>${themeBoot}</script><style>${styles}${themeStyles}</style></head><body class="site editorial connect-page" data-design="stillhet"><a class="skip" href="#connect">${t.heading}</a>`
-    +`<header class="container masthead"><a class="brand" href="/?lang=${l}" aria-label="Daily Trophet">${brandMark}Daily Trophet<span class="brand-period">.</span></a><div class="utility"><a href="/?lang=${l}#briefing">← ${t.back}</a><div class="utility-tools">${themeToggle(l)}<div class="languages"><a href="/connect?lang=sv" lang="sv"${l==='sv'?' aria-current="true"':''}>Svenska</a><a href="/connect?lang=en" lang="en"${l==='en'?' aria-current="true"':''}>English</a></div></div></div></header>`
+    +`<header class="container masthead"><a class="brand" href="/?lang=${l}" aria-label="Daily Trophet">${brandMark}Daily Trophet<span class="brand-period">.</span></a><div class="utility"><a href="/?lang=${l}#briefing">← ${t.back}</a><div class="utility-tools">${themeToggle(l)}${languageLinks(l,code=>'/connect?lang='+code)}</div></div></header>`
     +`<main class="container"><article id="connect" class="connect"><h1>${t.heading}</h1><p class="lead">${t.lead}</p>`
     +`<div class="mcp-address"><span class="mcp-label" id="mcp-label">${t.address}</span><code aria-labelledby="mcp-label">${esc(endpoint)}</code><button type="button" class="mcp-copy" data-copy="${esc(endpoint)}" data-done="${t.copied}" hidden>${t.copy}</button><span class="sr-only" role="status" data-copy-status></span></div>`
     +`<section><h2>${t.appTitle}</h2>${list(t.app,'ol')}<p>${t.team}</p></section>`

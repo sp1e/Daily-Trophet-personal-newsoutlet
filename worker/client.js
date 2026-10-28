@@ -76,6 +76,30 @@ export const mobileDisclosures = String.raw`(() => {
   apply();
   mobile.addEventListener('change', apply);
 })();`;
+// On a phone the topic strip scrolls sideways: show the current topic and let the search button open the filters.
+export const topicStrip = String.raw`(() => {
+  const strip = document.querySelector('.topics-strip');
+  if (!strip) return;
+  const nav = strip.querySelector('.nav'), active = nav && nav.querySelector('a.active');
+  if (active && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += active.getBoundingClientRect().left - nav.getBoundingClientRect().left - 8;
+  // Browsers leave a half-visible link where it is on focus; keep a focused topic clear of the faded edge.
+  if (nav) nav.addEventListener('focusin', event => {
+    const link = event.target.closest('a');
+    if (!link) return;
+    const box = nav.getBoundingClientRect(), item = link.getBoundingClientRect();
+    if (item.right > box.right - 32) nav.scrollLeft += item.right - box.right + 32;
+    else if (item.left < box.left) nav.scrollLeft -= box.left - item.left + 8;
+  });
+  const button = strip.querySelector('.strip-search'), filters = document.getElementById('search'), input = document.getElementById('news-search');
+  if (!button || !filters) return;
+  button.addEventListener('click', event => {
+    event.preventDefault();
+    filters.open = true;
+    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    filters.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+    if (input) input.focus({ preventScroll: true });
+  });
+})();`;
 // Hide a publisher image that fails to load instead of leaving an empty frame.
 export const mediaClient = String.raw`(() => {
   const drop = img => {
@@ -111,4 +135,4 @@ export const emblemReplay = String.raw`(() => {
     animations.forEach(a => { a.cancel(); a.play(); });
   });
 })();`;
-export default themeClient + "\n" + readClient + "\n" + mobileDisclosures + "\n" + mediaClient + "\n" + emblemReplay;
+export default themeClient + "\n" + readClient + "\n" + mobileDisclosures + "\n" + topicStrip + "\n" + mediaClient + "\n" + emblemReplay;

@@ -148,5 +148,6 @@ export const emblemStyles=`
 @keyframes em-ey{0%,50%{transform:translateY(0);animation-timing-function:cubic-bezier(.61,1,.88,1)}25%{transform:translateY(var(--b));animation-timing-function:cubic-bezier(.12,0,.39,0)}75%{transform:translateY(calc(var(--b) * -1));animation-timing-function:cubic-bezier(.12,0,.39,0)}100%{transform:translateY(0)}}
 .emblem-globe{width:auto;max-width:none;height:clamp(108px,10.4vw,150px);aspect-ratio:168/120}
 @media(max-width:700px){.emblem{height:46px;--sw:2.1}.emblem-globe{height:86px;--sw:1.8}}
+@media(max-width:370px){.emblem-globe{height:80px}}
 @media(prefers-reduced-motion:reduce){.emblem *{animation:none!important}.emblem{animation:em-fade .6s ease both}}
 `;

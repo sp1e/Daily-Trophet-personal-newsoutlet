@@ -52,4 +52,5 @@ export const themeStyles = `
 .theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 2px;border:0;background:transparent;color:var(--soft);font-size:12px;white-space:nowrap}
 .theme-toggle:hover{color:var(--ink)}.theme-toggle svg{flex-shrink:0}.theme-sun{display:none}
 [data-theme="dark"] .theme-moon{display:none}[data-theme="dark"] .theme-sun{display:block}
+@media(max-width:700px){.theme-toggle{min-width:44px}.theme-toggle [data-theme-label]{display:none}}
 `;
