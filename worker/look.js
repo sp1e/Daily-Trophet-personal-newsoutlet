@@ -133,7 +133,7 @@ ${pal.map(([k,[,night]])=>`:root[data-theme="dark"][data-palette="${k}"]{--accen
 [data-theme="dark"] .look-swatch span{background:var(--night)}
 .look-swatch input:checked+span{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
 .look-custom span{background:conic-gradient(#d0503c,#d8b23a,#4f9a5a,#3a7fc0,#8a55b8,#d0503c)!important}
-.look-custom input[type=color]{position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;padding:0;border:2px solid var(--bg);border-radius:50%;background:var(--surface);cursor:pointer;overflow:hidden}
+.look-custom input[type=color]{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;padding:0;border:2px solid var(--bg);border-radius:50%;background:var(--surface);cursor:pointer;overflow:hidden}
 .look-custom input[type=color]::-webkit-color-swatch-wrapper{padding:0}.look-custom input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
 .look-foot{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;color:var(--soft);font-size:12px}
 .look-reset{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}.look-reset:hover{border-color:var(--ink)}
