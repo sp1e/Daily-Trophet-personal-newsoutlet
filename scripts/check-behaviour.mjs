@@ -45,7 +45,7 @@ assert.equal((sv.match(/class="em-mer"/g)||[]).length,12);
 assert.equal((sv.match(/class="bm-mer"/g)||[]).length,8,'The masthead globe has eight turning meridians');
 assert(sv.includes('class="brand-mark" aria-hidden="true"')&&!sv.includes('>dt</span>'),'The masthead uses the globe mark');
 assert(sv.includes('<span class="lang-long">Svenska</span><span class="lang-short" aria-hidden="true">SV</span>')&&en.includes('aria-label="Language"'),'Language links keep their full names for assistive technology');
-assert(sv.includes('<div class="topics-strip"><nav class="nav"')&&sv.includes('class="strip-search" href="#search" aria-label="Sök och filtrera"')&&sv.includes('class="filter-disclosure" id="search"'),'The topic strip ends in a search button that targets the filters');
+assert(sv.includes('<div class="topics-strip"><nav class="nav"')&&sv.includes('class="strip-search" href="#search" aria-label="Gå till sök och filtrera"')&&sv.includes('class="filter-disclosure" id="search"'),'The topic strip ends in a search button that targets the filters');
 assert(!sv.includes('topics-disclosure'),'Topics are no longer a disclosure');
 {const noted={...initial,stories:initial.stories.map((s,i)=>i?s:{...s,sv:undefined,sourceKind:'institution',access:'public-excerpt'})};const line=page(noted,'sv').match(/<p class="access">.*?<\/p>/)[0];
  assert.equal((line.match(/<span>/g)||[]).length,3,'Three notes share one line');assert(line.includes('Svensk sammanfattning saknas')&&line.includes('Primärkälla')&&line.includes('Mediets utdrag'));}
