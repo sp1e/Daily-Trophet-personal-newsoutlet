@@ -32,21 +32,62 @@ const stop=new Set('a an the of to for in on at by with and or is are its as it 
 const normalize=s=>String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const stem=w=>({agreement:'deal',accord:'deal'}[w]||w.replace(/(?:ing|ed|s)$/,''));
 const terms=s=>normalize(s).split(' ').filter(w=>w.length>2&&!stop.has(w));
+// Capitalized words that are not names: openers, labels and other ordinary words.
+const ordinary=new Set('this that these those he she they we you i our his her there here when while where if but so not no yes all some many most less few one two three four five six seven eight nine ten last old big small good bad best worst top key major rare possible which watch live review analysis opinion exclusive breaking update updates get follow read see sign inside meet without under against between during since until within up down out off near far just also only even still again reportedly allegedly'.split(' '));
+const proper=w=>/^(?:[A-Z][a-z]+|[A-Z]{2,6})$/.test(w)&&!stop.has(w.toLowerCase())&&!ordinary.has(w.toLowerCase());
+// Title Case headlines capitalize every word, so only their excerpt can tell names apart.
+const titleCase=s=>{const w=s.split(/\s+/).filter(x=>/^[A-Za-z]{4,}/.test(x));return w.length>=3&&w.filter(x=>/^[A-Z]/.test(x)).length/w.length>.7;};
+// Run-in excerpts can open with a dateline and end with boilerplate that names the publisher.
+const excerpt=s=>String(s||'').replace(/\[…\][\s\S]*$/,'').replace(/The post [\s\S]* appeared first on [\s\S]*$/,'').replace(/^[A-Z][A-Z .,'-]+—/,'');
+// Sentence-initial words, demonyms and two-letter acronyms (AI, US, UK) say little about which event it is.
+const weak=(w,i)=>i===0||/^[A-Z]{2}$/.test(w)||/(?:an|ese|ish)$/.test(w);
+function names(text,inTitle){
+  const found=[];
+  for(const sentence of text.split(/(?<=[.!?])\s+|[:|–—]\s*/)){
+    let run=[];
+    const flush=()=>{if(run.length)found.push({name:run.map(r=>r.w).join(' '),weak:run.length===1&&weak(run[0].w,run[0].i),inTitle});run=[];};
+    sentence.split(/\s+/).forEach((raw,i)=>{
+      // A comma or a possessive ends a name: "Abu Dhabi, Christie’s" is two names.
+      const w=raw.replace(/[’']s\b.*$/,'').replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g,'');
+      if(!proper(w))return flush();
+      run.push({w,i});if(w!==raw.replace(/^[^A-Za-z0-9]+/,''))flush();
+    });
+    flush();
+  }
+  return found;
+}
+function anchorsFor(story){
+  const found=[...(titleCase(story.title)?[]:names(story.title,true)),...names(excerpt(story.summary),false)];
+  const score=new Map();
+  for(const f of found)score.set(f.name,(score.get(f.name)||0)+(f.weak?.5:f.inTitle?4:2));
+  const strong=new Set(found.filter(f=>!f.weak).map(f=>f.name));
+  const ranked=[...score].sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length).map(([name])=>name).filter((name,i,all)=>!all.slice(0,i).some(o=>normalize(o).split(' ').includes(normalize(name))));
+  return (ranked.some(n=>strong.has(n))?ranked.filter(n=>strong.has(n)):ranked).slice(0,3);
+}
+const unique=words=>[...new Map(words.map(w=>[stem(w),w])).values()];
 export function planFor(story) {
   if(story.coverage?.query)return {query:story.coverage.query,required:story.coverage.requiredTerms||[],tokens:terms(story.title)};
-  const tokens=terms(story.title);
-  const names=(story.title.match(/\b[A-Z][A-Za-z0-9]+(?:[ -][A-Z][A-Za-z0-9]+)+\b/g)||[]).filter(n=>!/^United States$/.test(n));
-  const name=names[0];
-  const required=name?[name]:tokens.slice(0,2);
-  const query=(name?'"'+name+'" ':'')+tokens.filter(w=>!name||!normalize(name).split(' ').includes(w)).slice(0,name?4:6).join(' ');
-  return {query:query.slice(0,350),required,tokens};
+  // Bing News treats every word as required, so a short query of names finds the coverage a long headline query misses.
+  const anchors=anchorsFor(story),inAnchors=new Set(anchors.flatMap(a=>normalize(a).split(' ')));
+  const inExcerpt=new Set(terms(excerpt(story.summary)).map(stem));
+  const rest=unique(terms(story.title)).filter(w=>!inAnchors.has(w)&&!ordinary.has(w)).sort((a,b)=>(inExcerpt.has(stem(b))-inExcerpt.has(stem(a)))||b.length-a.length);
+  const query=[...anchors.slice(0,2).map(a=>a.includes(' ')?'"'+a+'"':a),...rest.slice(0,anchors.length?1:3)].join(' ');
+  return {query:query.slice(0,350),anchors,tokens:unique([...terms(story.title),...anchors.flatMap(terms)])};
 }
 export function matchesEvent(story,item) {
-  const plan=planFor(story),title=normalize(item.title),words=new Set(terms(item.title).map(stem));
-  const anchored=' '+title.split(' ').map(stem).join(' ')+' ';
-  if(!plan.required.length||!plan.required.every(x=>anchored.includes(' '+normalize(x).split(' ').map(stem).join(' ')+' ')))return false;
+  const plan=planFor(story),words=new Set(terms(item.title).map(stem));
+  const anchored=' '+normalize(item.title).split(' ').map(stem).join(' ')+' ';
+  const has=x=>anchored.includes(' '+normalize(x).split(' ').map(stem).join(' ')+' ');
   const overlap=plan.tokens.filter(x=>words.has(stem(x))).length;
-  if(overlap<Math.min(3,plan.tokens.length)||overlap/Math.max(plan.tokens.length,1)<.45)return false;
+  if(plan.required){
+    if(!plan.required.length||!plan.required.every(has))return false;
+    if(overlap<Math.min(3,plan.tokens.length)||overlap/Math.max(plan.tokens.length,1)<.45)return false;
+  }else{
+    // One shared name and one shared word also fit other stories about the same person; ask for more.
+    const named=plan.anchors.filter(has).length;
+    if(plan.anchors.length&&!named)return false;
+    if(overlap<3&&!(overlap>=2&&named>=2))return false;
+  }
   const base=Date.parse(story.date+'T12:00:00Z'),indexed=Date.parse(item.indexedAt);
   if(!Number.isFinite(indexed)||Math.abs(indexed-base)>3*86400000||indexed>Date.now()+86400000)return false;
   // An old original URL is never made fresh by a search index timestamp.
