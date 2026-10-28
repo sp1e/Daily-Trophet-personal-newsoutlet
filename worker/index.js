@@ -51,7 +51,7 @@ async function current(env) {
 export default { async fetch(request,env) {
   const path=new URL(request.url).pathname, lang=language(request);
   try {
-    if(path==='/favicon.svg')return new Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#144d38"/><text x="32" y="46" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="40" fill="#ffffff">D</text></svg>',{headers:{'content-type':'image/svg+xml'}});
+    if(path==='/favicon.svg')return new Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#144d38"/><g fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"><circle cx="21" cy="38" r="9"/><path d="M30 14V47M40 19V39a7 7 0 0 0 7 7M34 28H46"/></g><circle cx="54" cy="28" r="3.6" fill="#fff"/></svg>',{headers:{'content-type':'image/svg+xml'}});
     if(path==='/api/briefing'&&request.method==='PUT') {
       if(!await canWrite(request,env))return Response.json({error:'Forbidden'},{status:403});
       if(!env.BUCKET)return Response.json({error:'Storage unavailable'},{status:503});
