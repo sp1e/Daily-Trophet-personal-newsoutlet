@@ -51,6 +51,7 @@ A story page has a **Deep dive** section (`worker/deep-dive-view.js`). The reade
 3. **Deep dive with Claude** opens `https://claude.ai/new?q=` with the task. **Copy the task** copies the same text for Codex or Claude Code. The `q` parameter is undocumented, so the copy button is the fallback.
 4. The assistant reads the story with `get_story`, searches the web and calls `save_deep_dive`.
 5. The page polls `GET /api/deep-dive?url=` with the reader key for 20 minutes and renders the result. The answer is `{entry}`, with `null` when there is none. `DELETE` on the same path removes it.
+6. `/mine` (**My deep dives**, linked from the footer and the deep-dive section) lists the reader's deep dives with `GET /api/deep-dive/list` and the same header. The answer is `{entries}`, newest first and at most 20, each with `url`, `lang`, `title`, `story` (headline and publisher from the edition when the ticket was registered), `savedAt`, `expiresAt` and `inEdition`. The list leaves out the text; the page fetches one deep dive when the reader opens it and links the original article once the story has left the edition.
 
 `worker/deep-dive.js` holds the rules:
 

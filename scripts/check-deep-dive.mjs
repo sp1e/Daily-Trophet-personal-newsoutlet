@@ -3,10 +3,13 @@ import worker from '../worker/index.js';
 import initial from '../worker/initial.js';
 import {checkDeepDive,deepDiveStore,limits} from '../worker/deep-dive.js';
 import {deepDiveClient} from '../worker/deep-dive-view.js';
+import {mineClient} from '../worker/mine.js';
 
 // Reader deep dives: tickets, the MCP save tool, reading back with the reader key, expiry and the page.
 const memory=new Map();
-const bucket={async get(key){const v=memory.get(key);return v===undefined?null:{json:async()=>JSON.parse(v),text:async()=>v}},async put(key,value){memory.set(key,String(value))},async delete(key){memory.delete(key)}};
+const stamps=new Map();let clock=0;
+const bucket={async get(key){const v=memory.get(key);return v===undefined?null:{json:async()=>JSON.parse(v),text:async()=>v}},async put(key,value){memory.set(key,String(value));stamps.set(key,new Date(++clock))},async delete(key){memory.delete(key)},
+  async list({prefix}){return {objects:[...memory.keys()].filter(k=>k.startsWith(prefix)).map(key=>({key,uploaded:stamps.get(key)}))}}};
 memory.set('briefing/current.json',JSON.stringify(initial));
 const base='https://nyheter.sp1e.se',story=initial.stories[0],other=initial.stories[1];
 const keyA='rk_'+'A'.repeat(43),keyB='rk_'+'B'.repeat(43),ticket='dt_'+'t'.repeat(22);
@@ -102,6 +105,24 @@ assert.equal(JSON.parse((await save({...good,ticket:ticket3})).content[0].text).
 assert.equal((await call('/api/deep-dive?'+new URLSearchParams({url:story.url}),{method:'DELETE',key:keyA})).status,200);
 assert.equal(await entryOf(keyA),null);
 
+// The reader's list: own deep dives only, newest first, without their text, and named after the story.
+const list=async key=>{const r=await call('/api/deep-dive/list',{key});assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');return (await r.json()).entries;};
+assert.equal((await call('/api/deep-dive/list')).status,401);
+assert.equal((await call('/api/deep-dive/list',{method:'DELETE',key:keyA})).status,405);
+assert.deepEqual(await list(keyA),[]);
+const ticket4='dt_'+'x'.repeat(22),ticket5='dt_'+'y'.repeat(22);
+assert.equal((await register(keyA,{ticket:ticket4,url:story.url,lang:'sv'})).status,201);
+assert.equal(JSON.parse((await save({...good,ticket:ticket4})).content[0].text).saved,true);
+assert.equal((await register(keyA,{ticket:ticket5,url:other.url,lang:'en'})).status,201);
+assert.equal(JSON.parse((await save({...good,ticket:ticket5,url:other.url,title:'Second dive'})).content[0].text).saved,true);
+const mine=await list(keyA);
+assert.deepEqual(mine.map(e=>e.title),['Second dive','What happened'],'Newest first');
+assert.deepEqual(mine[1].story,{title:story.title,source:story.source});
+assert.equal(mine[0].lang,'en');assert.equal(mine[0].inEdition,true);
+assert(mine.every(e=>e.text===undefined&&e.sources===undefined),'The list leaves out the text');
+assert.deepEqual(await list(keyB),[],'Another reader sees none of them');
+assert.deepEqual(await deepDiveStore(bucket,()=>Date.now()+8*86400000).list(keyA),[],'Expired deep dives are left out');
+
 // The story page carries the section and renders Claude's text as text.
 for(const lang of ['sv','en']){
   const html=await (await worker.fetch(new Request(base+'/article?'+new URLSearchParams({url:story.url,lang})),{BUCKET:bucket})).text();
@@ -110,7 +131,14 @@ for(const lang of ['sv','en']){
   assert.equal(state.url,story.url);assert.equal(state.task.length,2);assert(state.task[0].includes('save_deep_dive')&&state.task[0].endsWith('ticket: '));assert(state.task[1].startsWith(', url: '));
   const connect=await (await worker.fetch(new Request(base+'/connect?lang='+lang),{BUCKET:bucket})).text();
   assert(connect.includes('codex mcp add daily-trophet --url '+base+'/mcp'),'The connect page shows the Codex command');
+  assert(html.includes('href="/mine?lang='+lang+'"'),'The story page links to the list');
+  const minePage=await worker.fetch(new Request(base+'/mine?lang='+lang),{BUCKET:bucket});
+  assert.equal(minePage.status,200);assert.equal(minePage.headers.get('cache-control'),'no-store');
+  const mineHtml=await minePage.text();
+  assert(mineHtml.includes('id="mine-list"')&&mineHtml.includes('id="mine-state"')&&mineHtml.includes('noindex'));
 }
+assert(!/innerHTML|insertAdjacentHTML|outerHTML|document\.write/.test(mineClient),'The list never parses stored text as HTML');
+assert(!/[?&](key|reader|ticket)=/.test(mineClient),'The reader key never goes in a url');
 assert(!/innerHTML|insertAdjacentHTML|outerHTML|document\.write/.test(deepDiveClient),'The client never parses stored text as HTML');
 assert(!/[?&](key|reader|ticket)=/.test(deepDiveClient),'The reader key never goes in a url');
 console.log('Deep dive checks passed');

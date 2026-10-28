@@ -5,7 +5,7 @@ import {keepDays} from './deep-dive.js';
 const copy={
   sv:{title:'Fördjupning',intro:`Låt din egen AI-assistent söka i öppna källor och skriva en genomgång av nyheten med källhänvisningar. Den använder ditt eget abonnemang. Texten sparas här i ${keepDays} dagar och syns bara för dig.`,
     start:'Fördjupa med Claude',copyTask:'Kopiera uppdraget',other:'Använder du Codex eller Claude Code? Kopiera uppdraget och klistra in det där. Starta Codex med <code>codex --search</code> så att den kan söka på webben.',
-    needs:'Kräver att Daily Trophet är anslutet i din AI-assistent.',connect:'Så ansluter du',taskLabel:'Uppdraget till din AI-assistent',
+    needs:'Kräver att Daily Trophet är anslutet i din AI-assistent.',connect:'Så ansluter du',mine:'Mina fördjupningar',taskLabel:'Uppdraget till din AI-assistent',
     waiting:'Väntar på fördjupningen. Den visas här när din AI-assistent har sparat den, oftast inom några minuter.',copied:'Uppdraget är kopierat. Klistra in det i Codex, Claude Code eller Claude.',copyFailed:'Kopieringen fungerade inte. Markera uppdraget nedan och kopiera det själv.',
     failed:'Fördjupningen kunde inte förberedas. Försök igen om en stund.',stopped:'Ingen fördjupning har kommit än. Den visas här när du laddar om sidan efter att din AI-assistent har sparat den.',
     written:'Skriven av din AI-assistent från öppna källor',saved:'sparad',unchecked:'Daily Trophet har inte granskat texten. Kontrollera källorna.',sources:'Källor',remove:'Ta bort fördjupningen',removed:'Fördjupningen är borttagen.',removeFailed:'Fördjupningen kunde inte tas bort. Försök igen.',
@@ -15,7 +15,7 @@ const copy={
     task:(url,ticket)=>`Fördjupa en nyhet åt mig med Daily Trophet-anslutningen (MCP).\n\n1. Hämta artikeln med verktyget get_story, url: ${url}\n2. Sök på webben efter öppna källor om samma händelse och läs dem.\n3. Skriv en fördjupning på svenska, 300–800 ord. Hänvisa till källorna med [1], [2] och så vidare efter varje påstående, och skriv ut vad som är obekräftat. Återge eller rekonstruera aldrig text bakom en betalvägg.\n4. Spara texten med verktyget save_deep_dive, ticket: ${ticket}, url: ${url}`},
   en:{title:'Deep dive',intro:`Let your own AI assistant search open sources and write an account of the story with citations. It uses your own subscription. The text is kept here for ${keepDays} days and only you can see it.`,
     start:'Deep dive with Claude',copyTask:'Copy the task',other:'Using Codex or Claude Code? Copy the task and paste it there. Start Codex with <code>codex --search</code> so it can search the web.',
-    needs:'Daily Trophet must be connected in your AI assistant.',connect:'How to connect',taskLabel:'The task for your AI assistant',
+    needs:'Daily Trophet must be connected in your AI assistant.',connect:'How to connect',mine:'My deep dives',taskLabel:'The task for your AI assistant',
     waiting:'Waiting for the deep dive. It appears here once your AI assistant has saved it, usually within a few minutes.',copied:'The task is copied. Paste it into Codex, Claude Code or Claude.',copyFailed:'Copying did not work. Select the task below and copy it yourself.',
     failed:'The deep dive could not be prepared. Try again in a moment.',stopped:'No deep dive has arrived yet. It appears here when you reload the page after your AI assistant has saved it.',
     written:'Written by your AI assistant from open sources',saved:'saved',unchecked:'Daily Trophet has not reviewed this text. Check the sources.',sources:'Sources',remove:'Delete the deep dive',removed:'The deep dive is deleted.',removeFailed:'The deep dive could not be deleted. Try again.',
@@ -34,7 +34,7 @@ export function deepDiveSection(l) {
     +`<p class="summary-status" id="deep-dive-status" role="status"></p>`
     +`<div class="deep-dive-task" id="deep-dive-task" hidden><p class="summary-caption" id="deep-dive-task-label">${t.taskLabel}</p><pre aria-labelledby="deep-dive-task-label" tabindex="0"></pre></div>`
     +`<p class="summary-caption deep-dive-other" id="deep-dive-other" hidden>${t.other}</p>`
-    +`<p class="summary-caption">${t.needs} <a href="/connect?lang=${l}">${t.connect}</a></p>`
+    +`<p class="summary-caption">${t.needs} <a href="/connect?lang=${l}">${t.connect}</a> · <a href="/mine?lang=${l}">${t.mine}</a></p>`
     +`<details class="deep-dive-device" id="deep-dive-device" hidden><summary>${t.device}</summary><p>${t.deviceText}</p><button type="button" id="deep-dive-copy-key" hidden>${t.copyKey}</button><form id="deep-dive-key-form"><label for="deep-dive-key">${t.keyLabel}</label><input id="deep-dive-key" autocomplete="off" spellcheck="false" maxlength="60"><button type="submit">${t.useKey}</button></form><p class="summary-status" id="deep-dive-key-status" role="status"></p></details>`
     +`<noscript><p class="summary-status">${t.noscript}</p></noscript></section>`;
 }

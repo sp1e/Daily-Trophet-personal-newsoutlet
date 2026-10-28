@@ -121,4 +121,12 @@ footer a{display:inline-flex;align-items:center;min-height:44px;margin-block:-12
 .new-note{color:var(--accent);font-weight:600}
 .source-mix{font-size:13px;color:var(--soft);margin:0 0 14px}
 .section-title .source-mix{margin:12px 0 0}
+/* My deep dives: one row per saved deep dive, opened in place. */
+.connect .mine-list{list-style:none;padding:0;margin:8px 0 24px}
+.connect .mine-entry{border-top:1px solid var(--line);padding:16px 0 10px;margin:0}
+.mine-entry summary{cursor:pointer}
+.mine-title{font-weight:700;font-size:18px;line-height:1.45;color:var(--ink)}
+.mine-meta{display:block;font-size:13px;line-height:1.6;color:var(--soft);margin-top:4px}
+.mine-body{padding:12px 0 4px}
+.connect .mine-links{font-size:14px;margin:6px 0 0}
 `;

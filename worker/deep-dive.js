@@ -6,7 +6,7 @@ import {hash} from './comparison.js';
 export const readerKeyPattern=/^rk_[A-Za-z0-9_-]{43}$/;
 export const ticketPattern=/^dt_[A-Za-z0-9_-]{22}$/;
 export const limits={title:200,text:8000,sources:15,sourceTitle:300,publisher:120,url:2000};
-export const keepDays=7;
+export const keepDays=7,listLimit=20;
 // A ticket works once and briefly: an injected web page could hand the reader's assistant someone else's ticket.
 const ticketHours=2,day=86400000;
 const withoutFragment=href=>href.split('#')[0];
@@ -47,11 +47,12 @@ const entryKey=async(reader,url)=>`deepdives/readers/${reader}/${await hash(url)
 // Storage under deepdives/ in the edition bucket. Readers are known only by the hash of their key.
 export function deepDiveStore(bucket,now=()=>Date.now()) {
   return {
-    async register(readerKey,ticket,url,lang) {
+    // story is the headline and publisher from the edition, kept so the reader's list can name the story after it leaves the edition.
+    async register(readerKey,ticket,url,lang,story) {
       const reader=await hash(readerKey),key=await ticketKey(ticket),existing=await bucket.get(key);
       if(existing&&(await existing.json()).reader!==reader)return {error:'Ticket already in use'};
       const expiresAt=new Date(now()+ticketHours*3600000).toISOString();
-      await bucket.put(key,JSON.stringify({reader,url,lang,expiresAt}),asJson);
+      await bucket.put(key,JSON.stringify({reader,url,lang,...(story?{story}:{}),expiresAt}),asJson);
       return {expiresAt};
     },
     async save(ticket,url,entry) {
@@ -61,7 +62,7 @@ export function deepDiveStore(bucket,now=()=>Date.now()) {
       if(Date.parse(t.expiresAt)<=now())return {error:'The ticket has expired. Ask the reader to press the deep-dive button again.'};
       if(t.url!==url)return {error:'This ticket belongs to another story. Use the url from the reader’s request.'};
       const savedAt=new Date(now()).toISOString(),expiresAt=new Date(now()+keepDays*day).toISOString();
-      await bucket.put(await entryKey(t.reader,url),JSON.stringify({url,lang:t.lang,...entry,savedAt,expiresAt}),asJson);
+      await bucket.put(await entryKey(t.reader,url),JSON.stringify({url,lang:t.lang,...(t.story?{story:t.story}:{}),...entry,savedAt,expiresAt}),asJson);
       await bucket.delete(key);
       return {lang:t.lang,expiresAt};
     },
@@ -75,17 +76,25 @@ export function deepDiveStore(bucket,now=()=>Date.now()) {
     },
     async remove(readerKey,url) {
       await bucket.delete(await entryKey(await hash(readerKey),url));
+    },
+    // The newest deep dives first, without their text. One list call and at most listLimit reads per request.
+    async list(readerKey) {
+      const {objects}=await bucket.list({prefix:`deepdives/readers/${await hash(readerKey)}/`});
+      const newest=[...objects].sort((a,b)=>b.uploaded-a.uploaded).slice(0,listLimit);
+      const entries=await Promise.all(newest.map(async o=>{const stored=await bucket.get(o.key);return stored?await stored.json():null;}));
+      return entries.filter(e=>e&&Date.parse(e.expiresAt)>now())
+        .map(e=>({url:e.url,lang:e.lang,title:e.title,...(e.story?{story:e.story}:{}),savedAt:e.savedAt,expiresAt:e.expiresAt}));
     }
   };
 }
 
 let warnedNoLimiter=false;
-// /api/deep-dive (GET, DELETE) and /api/deep-dive/ticket (POST). The reader key travels in a header, never the url.
+// /api/deep-dive (GET, DELETE), /api/deep-dive/list (GET) and /api/deep-dive/ticket (POST). The reader key travels in a header, never the url.
 export async function deepDiveRoute(request,env,{load,read,ipKey}) {
-  const url=new URL(request.url),ticketPath=url.pathname==='/api/deep-dive/ticket';
+  const url=new URL(request.url),ticketPath=url.pathname==='/api/deep-dive/ticket',listPath=url.pathname==='/api/deep-dive/list';
   const headers={'cache-control':'no-store','x-content-type-options':'nosniff'};
   const reply=(body,status=200)=>Response.json(body,{status,headers});
-  const methods=ticketPath?['POST']:['GET','DELETE'];
+  const methods=ticketPath?['POST']:listPath?['GET']:['GET','DELETE'];
   if(!methods.includes(request.method))return new Response('Method not allowed',{status:405,headers:{...headers,allow:methods.join(', ')}});
   const readerKey=request.headers.get('x-reader-key')||'';
   if(!readerKeyPattern.test(readerKey))return reply({error:'Missing or malformed reader key'},401);
@@ -99,6 +108,10 @@ export async function deepDiveRoute(request,env,{load,read,ipKey}) {
     warnedNoLimiter=true;console.warn('Deep dive: the DEEP_DIVE_LIMITER binding is missing, so /api/deep-dive has no rate limit.');
   }
   const store=deepDiveStore(env.BUCKET);
+  if(listPath){
+    const [entries,data]=await Promise.all([store.list(readerKey),load()]),inEdition=new Set(data.stories.map(s=>s.url));
+    return reply({entries:entries.map(e=>({...e,inEdition:inEdition.has(e.url)}))});
+  }
   if(!ticketPath){
     const wanted=url.searchParams.get('url');
     if(!wanted||wanted.length>limits.url)return reply({error:'Invalid url'},400);
@@ -112,6 +125,7 @@ export async function deepDiveRoute(request,env,{load,read,ipKey}) {
   if(!body||typeof body.ticket!=='string'||!ticketPattern.test(body.ticket)||!['sv','en'].includes(body.lang)||typeof body.url!=='string')return reply({error:'Invalid request'},400);
   const story=(await load()).stories.find(s=>s.url===body.url);
   if(!story)return reply({error:'Story not found'},404);
-  const result=await store.register(readerKey,body.ticket,story.url,body.lang);
+  const about={title:clean(String(story.title||'')).slice(0,limits.sourceTitle),source:clean(String(story.source||'')).slice(0,limits.publisher)};
+  const result=await store.register(readerKey,body.ticket,story.url,body.lang,about);
   return result.error?reply({error:result.error},409):reply({expiresAt:result.expiresAt},201);
 }
