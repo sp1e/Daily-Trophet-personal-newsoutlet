@@ -1,5 +1,5 @@
 import initial from './initial.js';
-import { categories, page, unavailable } from './view.js';
+import { categories, page, unavailable, topicIds } from './view.js';
 import {profiles} from './media.js';
 import {compare,planFor,validCoverage,hash} from './comparison.js';
 import {articlePage} from './article.js';
@@ -7,6 +7,8 @@ import {mcp,clientKey} from './mcp.js';
 import {deepDiveRoute,deepDiveStore} from './deep-dive.js';
 import {connectPage} from './connect.js';
 import {minePage} from './mine.js';
+import {readArchive,recordEdition} from './archive.js';
+import {weekPage} from './week.js';
 const types = ['Reporting','Analysis','Opinion','Review','Feature','Roundup','Feed item'];
 const text = (s,max=2500) => typeof s === 'string' && s.trim().length > 0 && s.length <= max;
 const date = s => typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
@@ -67,16 +69,26 @@ export default { async fetch(request,env) {
       if(prior===next)return Response.json({ok:true,edition:data.edition,count:data.stories.length});
       if(prior!==null)await env.BUCKET.put('briefing/previous.json',prior,{httpMetadata:{contentType:'application/json'}});
       await env.BUCKET.put('briefing/current.json',next,{httpMetadata:{contentType:'application/json'}});
+      try{await recordEdition(env.BUCKET,data);}catch(e){console.error('Archive: the day index could not be updated',e.message);}
       return Response.json({ok:true,edition:data.edition,count:data.stories.length});
     }
-    // The MCP endpoint gets the rate limiter and one narrow save function for reader deep dives, never the bucket or the write token.
-    if(path==='/mcp')return await mcp(request,{MCP_LIMITER:env.MCP_LIMITER},{load:()=>current(env),read:limit=>smallBody(request,limit),origin:publicOrigin(new URL(request.url)),...(env.BUCKET?{saveDeepDive:(ticket,url,entry)=>deepDiveStore(env.BUCKET).save(ticket,url,entry)}:{})});
+    // The MCP endpoint gets the rate limiter, one narrow save function for reader deep dives and a read of the archive, never the bucket or the write token.
+    if(path==='/mcp')return await mcp(request,{MCP_LIMITER:env.MCP_LIMITER},{load:()=>current(env),read:limit=>smallBody(request,limit),origin:publicOrigin(new URL(request.url)),...(env.BUCKET?{saveDeepDive:(ticket,url,entry)=>deepDiveStore(env.BUCKET).save(ticket,url,entry),readArchive:days=>readArchive(env.BUCKET,days)}:{})});
     if(path==='/api/deep-dive'||path==='/api/deep-dive/ticket'||path==='/api/deep-dive/list')return await deepDiveRoute(request,env,{load:()=>current(env),read:limit=>smallBody(request,limit),ipKey:clientKey(request.headers.get('cf-connecting-ip')||'unknown')});
     if(path==='/connect'||path==='/mine'){
       if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed',{status:405});
       const headers={'content-type':'text/html; charset=utf-8','content-language':lang,'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','vary':'Cookie'};
       if(['sv','en'].includes(new URL(request.url).searchParams.get('lang')))headers['set-cookie']=`wb_lang=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure; HttpOnly`;
       return new Response(request.method==='HEAD'?null:path==='/mine'?minePage(lang):connectPage(lang,publicOrigin(new URL(request.url))),{headers});
+    }
+    if(path==='/week'){
+      if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed',{status:405});
+      const params=new URL(request.url).searchParams,raw=params.get('topic')||'';
+      const topic=/^\d{1,2}$/.test(raw)?categories.find(c=>topicIds[c]===Number(raw))||null:null;
+      const rows=env.BUCKET?await readArchive(env.BUCKET).catch(e=>{console.error('Archive: the week could not be read',e.message);return null;}):[];
+      const headers={'content-type':'text/html; charset=utf-8','content-language':lang,'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','vary':'Cookie'};
+      if(['sv','en'].includes(params.get('lang')))headers['set-cookie']=`wb_lang=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure; HttpOnly`;
+      return new Response(request.method==='HEAD'?null:weekPage(rows,await current(env),lang,(params.get('q')||'').slice(0,100),topic),{headers});
     }
     const readerPaths=['/','/api/briefing','/article','/api/compare','/api/comparison-requests','/api/comparison-request'];
     if(!readerPaths.includes(path))return new Response('Not found',{status:404});

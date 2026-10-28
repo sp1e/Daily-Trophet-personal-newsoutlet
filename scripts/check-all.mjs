@@ -9,6 +9,7 @@ const checks = [
   ['scripts/check-cloudflare.mjs'],
   ['scripts/check-mcp.mjs'],
   ['scripts/check-deep-dive.mjs'],
+  ['scripts/check-archive.mjs'],
   ['--test', 'worker/comparison.test.mjs']
 ];
 for (const args of checks) {

@@ -1,6 +1,7 @@
 import { collectFeeds, addPageImages } from './editorial-feeds.js';
 import { valid } from './index.js';
 import { categories } from './view.js';
+import { recordEdition } from './archive.js';
 
 export function stockholmSlot(timestamp) {
   const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Stockholm',
@@ -73,6 +74,8 @@ export async function refreshFeeds(env,fetcher=fetch,now=Date.now(),scheduled=fa
     const saved=await env.BUCKET.put('briefing/current.json',JSON.stringify(next),{
       ...metadata,onlyIf:stored?{etagMatches:stored.etag}:{etagDoesNotMatch:'*'}});
     if(saved===null)return {skipped:true,reason:'concurrent-update'};
+    // The archive is an index next to the edition; failing to update it leaves the edition published.
+    try{await recordEdition(env.BUCKET,next);}catch(e){console.error('Archive: the day index could not be updated',e.message);}
     const status={mode:'rss',status:'success',updatedAt:next.updatedAt,stories:next.stories.length,
       sources:new Set(next.stories.map(s=>s.source)).size,feedErrors:errors,
       pageImages:{attempted:pictures.attempted,found:pictures.found,errors:pictures.errors},

@@ -21,7 +21,7 @@ assert.equal(r.body.result.serverInfo.name,'daily-trophet');assert(r.body.result
 assert.equal((await rpc({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2023-01-01'}})).body.result.protocolVersion,'2025-11-25','Unknown legacy versions get the newest legacy version');
 assert.equal((await post({jsonrpc:'2.0',method:'notifications/initialized'})).status,202);
 r=await rpc({jsonrpc:'2.0',id:2,method:'tools/list'},{'mcp-protocol-version':'2025-06-18'});
-assert.deepEqual(r.body.result.tools.map(t=>t.name),['get_briefing','search_news','get_story','list_topics','save_deep_dive']);
+assert.deepEqual(r.body.result.tools.map(t=>t.name),['get_briefing','search_news','get_story','list_topics','search_archive','save_deep_dive']);
 assert(r.body.result.tools.every(t=>t.inputSchema.type==='object'));
 // Only save_deep_dive writes, and only a reader's own deep dive (scripts/check-deep-dive.mjs).
 assert(r.body.result.tools.filter(t=>t.name!=='save_deep_dive').every(t=>t.annotations.readOnlyHint===true));

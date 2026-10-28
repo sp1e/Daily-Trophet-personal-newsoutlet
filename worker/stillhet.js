@@ -129,4 +129,11 @@ footer a{display:inline-flex;align-items:center;min-height:44px;margin-block:-12
 .mine-meta{display:block;font-size:13px;line-height:1.6;color:var(--soft);margin-top:4px}
 .mine-body{padding:12px 0 4px}
 .connect .mine-links{font-size:14px;margin:6px 0 0}
+/* This week: the archive list under a search form. */
+.week-search{max-width:640px;margin:0 0 10px}
+.week-count{font-size:14px;color:var(--soft);margin:0 0 6px}
+.connect .week-list{list-style:none;padding:0;margin:0 0 8px}
+.connect .week-list li{margin:0;padding:10px 0;border-top:1px solid var(--line);line-height:1.55}
+.week-meta{display:block;font-size:13px;color:var(--soft);margin-top:2px}
+.week h2::first-letter{text-transform:uppercase}
 `;

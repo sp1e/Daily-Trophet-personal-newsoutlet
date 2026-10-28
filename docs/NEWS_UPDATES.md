@@ -50,6 +50,12 @@ Feeds have fixed publisher allowlists, redirect checks, timeouts, and response-s
 
 Public health information is available at `GET /api/editorial/status`. Check both its status and the edition's `updatedAt`; successful source deployment alone does not prove a news refresh succeeded. The reader shows a stale notice after 36 hours. It checks for a newer edition every five minutes while open without interrupting reading.
 
+## Archive
+
+Every stored edition, from the RSS refresh or `PUT /api/briefing`, adds its new stories to `briefing/archive/<YYYY-MM-DD>.json` for its Stockholm day (`worker/archive.js`). A row holds the headline, publisher, url, topic and `firstSeen`, with no excerpt or picture. A day keeps at most 600 rows. Today's edition measured 290 bytes per row, so a full day file is about 170 KB and a year at most about 62 MB. Nothing deletes the files. A failed archive write is logged and the new edition stays published.
+
+`/week` lists the last 7 days with search and a topic filter, rendered on the server. A story still in the edition links to its story page and the others to the original article. The MCP tool `search_archive` searches the same rows. Both read 7 day files per request.
+
 ## Manual operations
 
 `BRIEFING_WRITE_TOKEN` is a Cloudflare runtime secret. Send it only to this Worker's protected endpoints in `X-World-Brief-Write-Token`. Never commit it, place it in a URL, log it, or forward it to publishers.

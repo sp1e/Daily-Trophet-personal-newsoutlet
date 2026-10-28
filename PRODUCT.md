@@ -8,7 +8,9 @@ The owner selected Stillhet from six clickable design studies. Its design uses M
 
 Preserve original links, publisher-profile methodology, source comparisons, open-source summaries, summary requests, update indicators, language selection, and browser-local read receipts. News editions live in the R2 binding `BUCKET`; interface deployments must preserve them.
 
-A story page offers a deep dive: the reader's own Claude or Codex, connected over MCP, researches open sources on the reader's subscription and saves an account with numbered citations. Only that reader sees it, for 7 days. The site makes no AI calls. The reader key in the browser is the optional account; copying it to another device brings the deep dives along.
+A story page offers a deep dive: the reader's own Claude or Codex, connected over MCP, researches open sources on the reader's subscription and saves an account with numbered citations. Only that reader sees it, for 7 days. The site makes no AI calls. The reader key in the browser is the optional account; copying it to another device brings the deep dives along. My deep dives (`/mine`) lists them, and the text stays readable there after the story has left the edition.
+
+This week (`/week`) lists the headlines of the last 7 days' editions with search and a topic filter. It keeps headline, publisher, link and time only, so a reader can find a story that has left the edition.
 
 Search covers the current edition's headlines, summaries, and publisher names. Search and political-profile filters share a disclosure that stays open while either filter is active. Navigation retains language, topic, and search context.
 

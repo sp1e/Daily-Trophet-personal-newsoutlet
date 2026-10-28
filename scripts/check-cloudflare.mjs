@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { handleRequest } from '../worker/cloudflare.js';
 import { refreshFeeds, isRefreshHour, stockholmSlot, excerpt, makeEdition, topicPool } from '../worker/rss-updates.js';
+import { stockholmDay } from '../worker/archive.js';
 import { feeds, parseFeed, allowedUrl, collectFeeds, pageImageFromHead, pageImageLimit, addPageImages } from '../worker/editorial-feeds.js';
 import { page, topicIds } from '../worker/view.js';
 import initial from '../worker/initial.js';
@@ -76,6 +77,8 @@ const status=await refreshFeeds(env,fetcher,now,true);
 assert.equal(status.status,'success');assert.equal(status.aiCalls,0);
 assert.equal((await env.BUCKET.get('briefing/previous.json')).etag!==undefined,true);
 const edition=await (await env.BUCKET.get('briefing/current.json')).json();
+const archived=await (await env.BUCKET.get('briefing/archive/'+stockholmDay(now)+'.json')).json();
+assert.deepEqual(archived.stories.map(r=>r.url),edition.stories.map(s=>s.url),'The refresh adds the edition to the archive index');
 assert.equal(edition.mode,'rss');assert.ok(edition.stories.every(s=>s.type==='Feed item'&&!s.sv));
 assert.equal(new Set(edition.stories.map(s=>s.url)).size,edition.stories.length);
 assert.ok(edition.stories.some(s=>s.image)&&edition.stories.every(s=>!s.image||feeds.some(f=>f.source===s.source&&allowedUrl(s.image,f.imageHosts))));
