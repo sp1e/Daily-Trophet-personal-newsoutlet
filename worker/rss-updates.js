@@ -13,11 +13,24 @@ export function excerpt(text) {
   const words=String(text).trim().split(/\s+/);
   return words.slice(0,40).join(' ')+(words.length>40?'…':'');
 }
+export const topicPlaces=15,publisherPlaces=8;
+// One publisher fills at most 8 of a topic's 15 places while other publishers have items left;
+// when they run out, the remaining places go back to it.
+export function topicPool(items, category) {
+  const rows=items.filter(s=>s.category===category),out=[],per=new Map();
+  for(const s of rows){
+    if(out.length>=topicPlaces)break;
+    if((per.get(s.source)||0)>=publisherPlaces)continue;
+    out.push(s);per.set(s.source,(per.get(s.source)||0)+1);
+  }
+  for(const s of rows){if(out.length>=topicPlaces)break;if(!out.includes(s))out.push(s);}
+  return out;
+}
 export function makeEdition(items, previous, failures, now=Date.now()) {
   const prior=new Map((previous?.stories||[]).map(s=>[s.url,s]));
-  const pools=categories.map(c=>items.filter(s=>s.category===c).slice(0,15));
+  const pools=categories.map(c=>topicPool(items,c));
   const selected=[];const seen=new Set();
-  for(let i=0;i<15;i++)for(const pool of pools) {
+  for(let i=0;i<topicPlaces;i++)for(const pool of pools) {
     const item=pool[i];if(!item||seen.has(item.url))continue;seen.add(item.url);
     const story={category:item.category,title:item.title,summary:excerpt(item.excerpt),
       source:item.source,url:item.url,date:item.date,type:'Feed item',access:'public-excerpt',

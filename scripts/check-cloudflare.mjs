@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { handleRequest } from '../worker/cloudflare.js';
-import { refreshFeeds, isRefreshHour, stockholmSlot, excerpt, makeEdition } from '../worker/rss-updates.js';
+import { refreshFeeds, isRefreshHour, stockholmSlot, excerpt, makeEdition, topicPool } from '../worker/rss-updates.js';
 import { feeds, parseFeed, allowedUrl, collectFeeds, pageImageFromHead, pageImageLimit, addPageImages } from '../worker/editorial-feeds.js';
 import { page, topicIds } from '../worker/view.js';
 import initial from '../worker/initial.js';
@@ -95,6 +95,11 @@ assert.ok(kept.updatedAt!==edition.updatedAt&&kept.stories.every(s=>s.firstSeen=
 const asItems=e=>e.stories.map(s=>({source:s.source,category:s.category,url:s.url,title:s.title,excerpt:s.summary,date:s.date,timestamp:Date.parse(s.feedPublishedAt)}));
 const carried=makeEdition(asItems(kept),{...kept,stories:kept.stories.map(({firstSeen,...s})=>s)},[],now+7200000);
 assert.ok(carried.stories.every(s=>s.firstSeen===kept.updatedAt),'Stories from an edition without firstSeen count from that edition');
+const feedItem=(source,i)=>({source,category:'AI',url:`https://${source.toLowerCase()}.test/ai/${i}`,timestamp:now-i*60000});
+const spread=(a,b)=>{const pool=topicPool([...Array.from({length:a},(_,i)=>feedItem('A',i)),...Array.from({length:b},(_,i)=>feedItem('B',i))],'AI');return [pool.length,pool.filter(s=>s.source==='A').length,pool.filter(s=>s.source==='B').length];};
+assert.deepEqual(spread(20,7),[15,8,7],'One publisher fills at most 8 of 15 places while others have items');
+assert.deepEqual(spread(20,3),[15,12,3],'Places go back to the large publisher when the others run out');
+assert.deepEqual(spread(20,0),[15,15,0]);
 const emptyHistory={...kept,stories:kept.stories.filter(s=>s.category!=='History & Archaeology')};
 assert.match(page(emptyHistory,'en',String(topicIds['History & Archaeology'])),/only include articles from the last 7 days/);
 assert.match(page(emptyHistory,'sv',String(topicIds['History & Archaeology'])),/från de senaste 7 dagarna/);
