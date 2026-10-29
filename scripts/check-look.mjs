@@ -74,4 +74,6 @@ assert(!plain.includes('class="hidden-topics"')&&plain.indexOf('data-unread-cate
 // The client keeps topic ticks out of the look settings, and saving writes a scoped cookie.
 assert(lookClient.includes("if (event.target.name === 'topic') return;"));
 assert(lookClient.includes("'; Path=/; SameSite=Lax; Secure; Max-Age='"));
+const resetHandler=lookClient.slice(lookClient.indexOf("form.addEventListener('reset'"),lookClient.indexOf('// My topics:'));
+assert(/wb_topics=\/\.test\(document\.cookie\)\) saveTopics\(true\)/.test(resetHandler),'Reset also clears My topics');
 console.log('Look checks passed');

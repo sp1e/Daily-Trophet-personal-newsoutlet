@@ -52,6 +52,15 @@ async function current(env) {
   if(!valid(data))throw new Error('Stored briefing failed validation');
   return data;
 }
+// Story pages for unknown urls read the archive (7 R2 files) at most once a minute per bucket in this isolate.
+const archiveMemo=new WeakMap();
+async function recentArchive(bucket) {
+  const kept=archiveMemo.get(bucket);
+  if(kept&&Date.now()-kept.at<60000)return kept.rows;
+  const rows=await readArchive(bucket);
+  archiveMemo.set(bucket,{at:Date.now(),rows});
+  return rows;
+}
 export default { async fetch(request,env) {
   const path=new URL(request.url).pathname, lang=language(request);
   try {
@@ -115,7 +124,7 @@ export default { async fetch(request,env) {
       if(!story){
         // A story that has left the edition keeps a plain page from the week's archive, so the reader can still ask for a deep dive.
         const wanted=new URL(request.url).searchParams.get('url');
-        const row=path==='/article'&&env.BUCKET&&wanted?(await readArchive(env.BUCKET).catch(e=>{console.error('Archive: the story page could not read the week',e.message);return [];})).find(r=>r.url===wanted):null;
+        const row=path==='/article'&&env.BUCKET&&wanted&&wanted.length<=2000&&/^https:\/\//i.test(wanted)?(await recentArchive(env.BUCKET).catch(e=>{console.error('Archive: the story page could not read the week',e.message);return [];})).find(r=>r.url===wanted):null;
         if(row)return new Response(request.method==='HEAD'?null:archivePage(row,data,lang),{headers:{'content-type':'text/html; charset=utf-8','content-language':lang,'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','vary':'Cookie'}});
         return new Response(lang==='sv'?'Artikeln finns inte längre i den aktuella utgåvan.':'This article is no longer in the current edition.',{status:404,headers:{'content-type':'text/plain; charset=utf-8'}});
       }

@@ -172,4 +172,24 @@ assert.equal((await call(goneUrl('en'),{env:{BUCKET:broken}})).status,404);
 // The week page offers a deep dive for rows that have left the edition, and none for rows still in it.
 const weekHtml=await (await call('/week?lang=sv')).text();
 assert(weekHtml.includes(('/article?'+new URLSearchParams({url:gone.url,lang:'sv'})+'#deep-dive').replace(/&/g,'&amp;'))&&weekHtml.includes('>Fördjupa</a>'));
+memory.set(`briefing/archive/${stockholmDay(Date.now())}.json`,JSON.stringify({day:stockholmDay(Date.now()),updatedAt:gone.firstSeen,stories:[gone,{title:story.title,source:story.source,url:story.url,category:story.category,firstSeen:gone.firstSeen}]}));
+const weekBoth=await (await call('/week?lang=sv')).text();
+assert(!weekBoth.includes(('url='+new URLSearchParams({u:story.url}).toString().slice(2)+'&lang=sv#deep-dive').replace(/&/g,'&amp;')),'A story still in the edition gets no extra deep-dive link');
+// Unknown urls on /article read the archive at most once a minute, and only for https urls.
+let archiveReads=0;
+const counted={...bucket,async get(key){if(key.startsWith('briefing/archive/'))archiveReads++;return bucket.get(key);}};
+for(const url of ['https://unknown.example.com/1','https://unknown.example.com/2'])assert.equal((await call('/article?'+new URLSearchParams({url,lang:'sv'}),{env:{BUCKET:counted}})).status,404);
+const afterTwo=archiveReads;
+assert(afterTwo>0&&afterTwo<=7,`Two unknown urls read the archive once, got ${afterTwo} reads`);
+// A bucket of its own, so the minute's cached archive cannot hide a read.
+const cold={...counted};
+assert.equal((await call('/article?'+new URLSearchParams({url:'javascript:alert(1)',lang:'sv'}),{env:{BUCKET:cold}})).status,404);
+assert.equal(archiveReads,afterTwo,'A url that is not https never reaches the archive');
+// A ticket registered while the story was archived still saves after the story leaves the archive.
+const ticket7='dt_'+'r'.repeat(22);
+assert.equal((await register(keyA,{ticket:ticket7,url:gone.url,lang:'en'})).status,201);
+const archivedDay=`briefing/archive/${stockholmDay(Date.now())}.json`,dayFile=memory.get(archivedDay);
+memory.delete(archivedDay);
+assert.equal(JSON.parse((await save({...good,ticket:ticket7,url:gone.url,title:'Late dive'})).content[0].text).saved,true,'The ticket binds the url');
+memory.set(archivedDay,dayFile);
 console.log('Deep dive checks passed');

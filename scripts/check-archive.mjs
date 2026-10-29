@@ -61,7 +61,7 @@ assert(html.includes('href="'+('/article?'+new URLSearchParams({url:inside.url,l
 assert(html.includes('href="https://gone.test/x" rel="noopener noreferrer"'),'A story that has left links to the original article');
 assert(html.includes('Gone &lt;b&gt;story&lt;/b&gt;')&&!html.includes('<b>story'),'Headlines are escaped');
 assert(!html.includes('href="javascript:'),'Only https links');
-assert(html.includes(`3 artiklar från ${new Set([inside.source,'Old & Co','X']).size} medier`));
+assert(html.includes(`2 artiklar från ${new Set([inside.source,'Old & Co']).size} medier`)&&!html.includes('Bad link'),'A row with a link that is not https is dropped');
 ({html}=await page('?lang=en&q=gone'));
 assert(html.includes('1 match for “gone”')&&!html.includes('Bad link'));
 ({html}=await page('?lang=en&q=%3Cscript%3E'));
@@ -69,7 +69,7 @@ assert(!html.includes('<script>alert')&&html.includes('&lt;script&gt;'),'The que
 ({html}=await page('?lang=en&topic='+topicIds.Science));
 assert(html.includes('Gone &lt;b&gt;')&&!html.includes('Bad link')&&html.includes(`<option value="${topicIds.Science}" selected>`));
 ({html}=await page('?lang=en&topic=99'));
-assert(html.includes('Bad link'),'An unknown topic shows every topic');
+assert(html.includes(`2 stories from ${new Set([inside.source,'Old & Co']).size} publishers`),'An unknown topic shows every topic');
 ({html}=await page('?lang=en',{}));
 assert(html.includes('The archive is empty so far'));
 ({r,html}=await page('?lang=en',{BUCKET:{async get(key){if(key.startsWith('briefing/archive/'))throw Error('R2 down');return null;}}}));
@@ -92,4 +92,14 @@ result=await tool({query:'x'},{});
 assert(result.isError);assert.match(result.content[0].text,/not available/);
 result=await tool({query:'x'},{BUCKET:{async get(key){if(key.startsWith('briefing/archive/'))throw Error('R2 down');return null;}}});
 assert(result.isError);assert.match(result.content[0].text,/archive is unavailable/);
+{
+  const {memory:m2,bucket:b2}=store();
+  m2.set('briefing/archive/2026-10-28.json',JSON.stringify({day:'2026-10-28',stories:[
+    {title:'Kept',source:'Example News',url:'https://ok.test/1',category:'AI',firstSeen:'2026-10-28T06:00:00.000Z'},
+    {title:'Plain http',source:'Example News',url:'http://bad.test/1',category:'AI',firstSeen:'2026-10-28T06:00:00.000Z'},
+    {title:'Script url',source:'Example News',url:'javascript:alert(1)',category:'AI',firstSeen:'2026-10-28T06:00:00.000Z'},
+    {title:'Unknown topic',source:'Example News',url:'https://ok.test/2',category:'Gossip',firstSeen:'2026-10-28T06:00:00.000Z'}]}));
+  m2.set('briefing/archive/2026-10-27.json','{not json');
+  assert.deepEqual((await readArchive(b2,7,now)).map(r=>r.url),['https://ok.test/1'],'A corrupt day is skipped and bad rows are dropped');
+}
 console.log('Archive checks passed');

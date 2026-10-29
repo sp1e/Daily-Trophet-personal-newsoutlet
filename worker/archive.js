@@ -1,5 +1,6 @@
 // A daily index of every edition: headline, publisher, url, topic and when the story first appeared.
 // It keeps no excerpts or pictures, only what a list of links needs. One R2 file per Stockholm day.
+import {categories} from './view.js';
 export const archiveDays=7,dayLimit=600;
 const asJson={httpMetadata:{contentType:'application/json'}};
 const dayKey=day=>`briefing/archive/${day}.json`;
@@ -21,12 +22,13 @@ export async function recordEdition(bucket,data) {
   return {day,stories:stories.length,added:added.length};
 }
 
-const row=r=>r&&['title','source','url','category','firstSeen'].every(k=>typeof r[k]==='string')&&Number.isFinite(Date.parse(r.firstSeen));
+const row=r=>r&&['title','source','url','category','firstSeen'].every(k=>typeof r[k]==='string')&&Number.isFinite(Date.parse(r.firstSeen))&&/^https:\/\//i.test(r.url)&&categories.includes(r.category);
 // The last `days` Stockholm days, today included, newest first. A story listed on several days counts once, from its first appearance.
 export async function readArchive(bucket,days=archiveDays,now=Date.now()) {
   const [y,m,d]=stockholmDay(now).split('-').map(Number);
   const wanted=Array.from({length:days},(_,i)=>new Date(Date.UTC(y,m-1,d-i)).toISOString().slice(0,10));
-  const files=await Promise.all(wanted.map(async day=>{const stored=await bucket.get(dayKey(day));return stored?await stored.json():null;}));
+  // A day file that does not parse is skipped, so one bad write cannot hide the rest of the week. A failing read still fails.
+  const files=await Promise.all(wanted.map(async day=>{const stored=await bucket.get(dayKey(day));if(!stored)return null;try{return await stored.json();}catch(e){console.error('Archive: skipped an unreadable day',dayKey(day),e.message);return null;}}));
   const first=new Map();
   for(const file of files)for(const r of file?.stories||[]){
     if(!row(r))continue;

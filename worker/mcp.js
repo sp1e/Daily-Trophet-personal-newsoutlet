@@ -163,15 +163,14 @@ const handlers={
   async save_deep_dive(args,load,origin,deps) {
     if(typeof args.ticket!=='string'||!ticketPattern.test(args.ticket))throw new InputError('ticket must be the dt_ code from the reader’s request.');
     if(typeof args.url!=='string'||!args.url||args.url.length>limits.url)throw new InputError('url must be the story url from the reader’s request.');
-    const data=await load(),s=data.stories.find(x=>x.url===args.url)||await archived(args.url,deps);
-    if(!s)throw new InputError('That url is neither in the current edition nor in the archive of the last 7 days, so the deep dive cannot be shown.');
-    const checked=checkDeepDive(args,s.url);
+    // The ticket is bound to the story url it was registered for, so a story that has since left the archive can still be saved.
+    const checked=checkDeepDive(args,args.url);
     if(checked.error)throw new InputError(checked.error);
     if(!deps.saveDeepDive)throw new InputError('Saving deep dives is not available on this server.');
     let saved;
-    try{saved=await deps.saveDeepDive(args.ticket,s.url,checked.entry);}catch(e){console.error('MCP: could not save a deep dive',e.message);throw new LoadError();}
+    try{saved=await deps.saveDeepDive(args.ticket,args.url,checked.entry);}catch(e){console.error('MCP: could not save a deep dive',e.message);throw new LoadError();}
     if(saved.error)throw new InputError(saved.error);
-    return {saved:true,language:saved.lang,expiresAt:saved.expiresAt,readerUrl:origin+'/article?'+new URLSearchParams({url:s.url,lang:saved.lang})+'#deep-dive',note:'Tell the reader the deep dive is ready on the story page. Only they can see it.'};
+    return {saved:true,language:saved.lang,expiresAt:saved.expiresAt,readerUrl:origin+'/article?'+new URLSearchParams({url:args.url,lang:saved.lang})+'#deep-dive',note:'Tell the reader the deep dive is ready on the story page. Only they can see it.'};
   },
   async list_topics(args,load,origin) {
     // Stories per publisher in one topic, largest first, so a client can see when one publisher dominates.
