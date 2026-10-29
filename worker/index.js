@@ -1,5 +1,5 @@
 import initial from './initial.js';
-import { categories, page, unavailable, topicIds } from './view.js';
+import { categories, page, unavailable, topicIds, topicPrefs } from './view.js';
 import {profiles} from './media.js';
 import {compare,planFor,validCoverage,hash} from './comparison.js';
 import {articlePage} from './article.js';
@@ -120,7 +120,7 @@ export default { async fetch(request,env) {
     }
     const headers={'content-type':'text/html; charset=utf-8','content-language':lang,'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','vary':'Cookie'};
     if(['sv','en'].includes(new URL(request.url).searchParams.get('lang')))headers['set-cookie']=`wb_lang=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure; HttpOnly`;
-    return new Response(request.method==='HEAD'?null:page(data,lang,new URL(request.url).searchParams.get('topic'),new URL(request.url).searchParams.get('leaning'),new URL(request.url).searchParams.get('q'),new URL(request.url).searchParams.get('language')),{headers});
+    return new Response(request.method==='HEAD'?null:page(data,lang,new URL(request.url).searchParams.get('topic'),new URL(request.url).searchParams.get('leaning'),new URL(request.url).searchParams.get('q'),new URL(request.url).searchParams.get('language'),topicPrefs(request.headers.get('cookie'))),{headers});
   } catch(e) {
     console.error('Briefing request failed',e.message);
     return new Response(unavailable(lang),{status:503,headers:{'content-type':'text/plain; charset=utf-8','cache-control':'no-store'}});

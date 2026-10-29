@@ -50,7 +50,18 @@ export const lookBoot=String.raw`
 const radio=(group,value,label,aria='',size='')=>`<label class="look-option"${size?` style="--fs:${size}"`:''}><input type="radio" name="${group}" value="${value}"${aria?` aria-label="${aria}"`:''}><span>${label}</span></label>`;
 const set=(legend,body,kind='')=>`<fieldset class="look-set${kind?' look-'+kind:''}"><legend>${legend}</legend><div class="look-choices">${body}</div></fieldset>`;
 
-export function lookPanel(l) {
+// My topics is a cookie (wb_topics, read by topicPrefs in view.js) so the server draws the topic list and overview in the reader's order.
+// topics: [{id,name,hidden}] in that order.
+function topicSet(l,topics) {
+  const sv=l==='sv';
+  if(!topics.length)return '';
+  const move=(dir,name)=>`<button type="button" class="look-move" data-move="${dir}" aria-label="${sv?(dir<0?'Flytta upp ':'Flytta ned '):(dir<0?'Move up ':'Move down ')}${name}">${dir<0?'↑':'↓'}</button>`;
+  return `<fieldset class="look-set look-topics"><legend>${sv?'Mina ämnen':'My topics'}</legend><p class="look-hint">${sv?'Bocka ur ämnen du vill dölja och flytta upp dem du läser mest. Ett dolt ämne går fortfarande att öppna via en länk.':'Untick topics to hide them and move up the ones you read most. A hidden topic still opens from a link.'}</p>`
+    +`<ol class="look-topic-list">${topics.map(t=>`<li data-topic-id="${t.id}"><label><input type="checkbox" name="topic" value="${t.id}"${t.hidden?'':' checked'}><span>${t.name}</span></label>${move(-1,t.name)}${move(1,t.name)}</li>`).join('')}</ol>`
+    +`<div class="look-foot"><button type="button" class="look-reset" data-topics-save>${sv?'Spara ämnen':'Save topics'}</button><span role="status" data-topics-status></span></div></fieldset>`;
+}
+
+export function lookPanel(l,topics=[]) {
   const sv=l==='sv',n=names[l];
   return `<details class="filter-disclosure look-disclosure" id="anpassa"><summary>${sv?'Anpassa utseendet':'Customise the look'}</summary><form class="look" data-look hidden>`
     +set(sv?'Läge':'Mode',radio('mode','system','System')+radio('mode','light',sv?'Dag':'Day')+radio('mode','dark',sv?'Natt':'Night'))
@@ -60,6 +71,7 @@ export function lookPanel(l) {
     +set(sv?'Textstorlek':'Text size',radio('text','m','Aa','Normal','13px')+radio('text','l','Aa',sv?'Större':'Larger','15px')+radio('text','xl','Aa',sv?'Störst':'Largest','17px'))
     +set(sv?'Bilder':'Pictures',radio('images','on',sv?'Visa':'Show')+radio('images','off',sv?'Dölj':'Hide'))
     +set(sv?'Animationer':'Animations',radio('motion','on',sv?'På':'On')+radio('motion','off',sv?'Av':'Off'))
+    +topicSet(l,topics)
     +`<div class="look-foot"><button type="reset" class="look-reset">${sv?'Återställ':'Reset'}</button><span>${sv?'Sparas bara i den här webbläsaren.':'Kept in this browser only.'}</span></div></form></details>`;
 }
 
@@ -84,6 +96,7 @@ export const lookClient=String.raw`(() => {
     window.wbLook.set({ palette, custom: field('custom').value, tone: field('tone').value, text: field('text').value, images: field('images').value, motion: field('motion').value });
   }
   form.addEventListener('change', event => {
+    if (event.target.name === 'topic') return;
     if (event.target.name === 'mode') {
       try { if (event.target.value === 'system') localStorage.removeItem('wb_theme_v1'); else localStorage.setItem('wb_theme_v1', event.target.value); } catch (_) {}
       if (event.target.value !== 'system') root.dataset.theme = event.target.value;
@@ -100,7 +113,37 @@ export const lookClient=String.raw`(() => {
     window.wbLook.set({});
     window.dispatchEvent(new StorageEvent('storage', { key: 'wb_theme_v1' }));
     show();
+    if (/(?:^|;\s*)wb_topics=/.test(document.cookie)) saveTopics(true);
   });
+  // My topics: the list order and the ticks become the wb_topics cookie, and the page reloads so the server draws the new order.
+  const list = form.querySelector('.look-topic-list'), topicStatus = form.querySelector('[data-topics-status]');
+  function saveTopics(reset) {
+    const items = list ? Array.from(list.children) : [];
+    const order = items.map(li => li.dataset.topicId), hidden = items.filter(li => !li.querySelector('input').checked).map(li => li.dataset.topicId);
+    if (!reset && items.length && hidden.length === items.length) { topicStatus.textContent = root.lang === 'en' ? 'At least one topic must stay visible.' : 'Minst ett ämne måste synas.'; return; }
+    const value = reset ? '' : order.join('.') + '_' + hidden.join('.');
+    document.cookie = 'wb_topics=' + value + '; Path=/; SameSite=Lax; Secure; Max-Age=' + (value ? 31536000 : 0);
+    history.replaceState(null, '', location.pathname + location.search + '#anpassa');
+    location.reload();
+  }
+  if (list) {
+    list.addEventListener('click', event => {
+      const button = event.target.closest('[data-move]');
+      if (!button) return;
+      const li = button.closest('li'), up = button.dataset.move === '-1';
+      const other = up ? li.previousElementSibling : li.nextElementSibling;
+      if (!other) return;
+      if (up) list.insertBefore(li, other); else list.insertBefore(other, li);
+      button.focus();
+    });
+    form.querySelector('[data-topics-save]').addEventListener('click', () => saveTopics(false));
+  }
+  // The "change under Customise" link and the reload after saving open the panel.
+  const disclosure = form.closest('details');
+  const openPanel = () => { if (location.hash === '#anpassa' && disclosure) disclosure.open = true; };
+  window.addEventListener('hashchange', openPanel);
+  document.querySelectorAll('[data-open-look]').forEach(a => a.addEventListener('click', () => { if (disclosure) disclosure.open = true; }));
+  openPanel();
   document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => setTimeout(show));
   window.addEventListener('storage', event => { if (event.key === 'wb_look_v1' || event.key === null) show(); });
   show();
@@ -136,5 +179,14 @@ ${pal.map(([k,[,night]])=>`:root[data-theme="dark"][data-palette="${k}"]{--accen
 .look-custom input[type=color]{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;padding:0;border:2px solid var(--bg);border-radius:50%;background:var(--surface);cursor:pointer;overflow:hidden}
 .look-custom input[type=color]::-webkit-color-swatch-wrapper{padding:0}.look-custom input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
 .look-foot{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;color:var(--soft);font-size:12px}
+.look-hint{margin:0 0 8px;color:var(--soft);font-size:12px;line-height:1.45}
+.look-topic-list{display:grid;gap:0;margin:0 0 10px;padding:0;list-style:none}
+.look-topic-list li{display:flex;align-items:center;gap:4px;min-height:44px;padding-left:4px;border-bottom:1px solid var(--line)}
+.look-topic-list label{display:flex;align-items:center;gap:10px;flex:1;min-height:44px;color:var(--ink);font-size:13px;cursor:pointer}
+.look-topic-list input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.look-topic-list input:not(:checked)+span{color:var(--soft);text-decoration:line-through}
+.look-move{width:40px;height:40px;border:1px solid transparent;border-radius:50%;background:transparent;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}.look-move:hover{border-color:var(--line)}
+.look-topic-list li:first-child [data-move="-1"],.look-topic-list li:last-child [data-move="1"]{visibility:hidden}
+.hidden-topics{margin:8px 0 0;color:var(--soft);font-size:13px}
 .look-reset{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}.look-reset:hover{border-color:var(--ink)}
 `;

@@ -5,6 +5,7 @@ import {themeBoot,themeStyles} from '../worker/theme.js';
 import client from '../worker/client.js';
 import worker from '../worker/index.js';
 import initial from '../worker/initial.js';
+import {topicPrefs,topicIds} from '../worker/view.js';
 
 function luminance(hex){const rgb=hex.match(/\w\w/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]}
 function contrast(a,b){const values=[luminance(a),luminance(b)].sort((a,b)=>b-a);return (values[0]+.05)/(values[1]+.05)}
@@ -39,7 +40,7 @@ for(const [custom,theme,bg] of [['#ffdd00','light','f7f8f7'],['#ff2200','light',
 // The panel sits on the front and topic pages in both languages, with a name for every control.
 for(const lang of ['sv','en']){
   const html=await (await worker.fetch(new Request(`https://example.test/?lang=${lang}&topic=10`),{})).text();
-  assert(html.includes(lookPanel(lang)));
+  assert(html.includes('data-look')&&html.includes(lang==='sv'?'Mina ämnen':'My topics'));
   assert(html.includes(lang==='sv'?'Anpassa utseendet':'Customise the look'));
 }
 const panel=lookPanel('sv');
@@ -49,4 +50,28 @@ for(const name of ['Normal','Större','Störst','Egen färg','Välj egen färg']
 // Settings apply on the article page as well.
 const article=await (await worker.fetch(new Request('https://example.test/article?'+new URLSearchParams({lang:'sv',url:initial.stories[0].url})),{})).text();
 assert(article.includes(lookBoot)&&article.includes(lookStyles));
+// My topics: the wb_topics cookie orders the topic list and hides topics from the overview.
+assert.deepEqual(topicPrefs(''),{order:[],hidden:[]});
+assert.deepEqual(topicPrefs('a=1; wb_topics=10.12.99.10_3.5; b=2'),{order:[10,12],hidden:[3]},'Unknown and repeated IDs are dropped');
+assert.deepEqual(topicPrefs('wb_topics=<script>'),{order:[],hidden:[]});
+assert.deepEqual(topicPrefs('wb_topics=_'+Object.values(topicIds).join('.')).hidden,[],'Hiding every topic hides none');
+const mine=async(query,cookie)=>(await worker.fetch(new Request('https://example.test/?lang=sv'+query,{headers:{cookie}}),{})).text();
+const ordered=await mine('','wb_topics=10.12_3'),plain=await mine('','');
+const at=c=>ordered.indexOf(`data-unread-category="${c}"`);
+assert(at('Sweden')>0&&at('Sweden')<at('Health')&&at('Health')<at('Technology'),'Chosen topics lead the list');
+assert.equal(at('Geopolitics'),-1,'A hidden topic leaves the topic list');
+assert(!ordered.includes('id="topic-3"')&&ordered.includes('id="topic-10"'));
+assert(ordered.indexOf('id="topic-10"')<ordered.indexOf('id="topic-0"'),'Sections follow the chosen order');
+assert(ordered.includes('Ett ämne är dolt i översikten.')&&ordered.includes('href="#anpassa" data-open-look'));
+const articleHref=s=>('/article?'+new URLSearchParams({url:s.url,lang:'sv'})).replace(/&/g,'&amp;');
+const geo=initial.stories.filter(s=>s.category==='Geopolitics');
+assert(geo.length&&geo.every(s=>!ordered.includes(articleHref(s))),'Hidden stories leave the overview');
+assert(geo.some(s=>plain.includes(articleHref(s))));
+assert(/<input type="checkbox" name="topic" value="3"><span>/.test(ordered)&&/<input type="checkbox" name="topic" value="10" checked>/.test(ordered));
+const hiddenPage=await mine('&topic=3','wb_topics=_3');
+assert(hiddenPage.includes('id="topic-3"')&&hiddenPage.includes('data-unread-category="Geopolitics"'),'A hidden topic still opens from a link');
+assert(!plain.includes('class="hidden-topics"')&&plain.indexOf('data-unread-category="Technology"')<plain.indexOf('data-unread-category="Sweden"'));
+// The client keeps topic ticks out of the look settings, and saving writes a scoped cookie.
+assert(lookClient.includes("if (event.target.name === 'topic') return;"));
+assert(lookClient.includes("'; Path=/; SameSite=Lax; Secure; Max-Age='"));
 console.log('Look checks passed');
