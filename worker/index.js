@@ -52,7 +52,8 @@ async function current(env) {
   if(!valid(data))throw new Error('Stored briefing failed validation');
   return data;
 }
-// Story pages for unknown urls read the archive (7 R2 files) at most once a minute per bucket in this isolate.
+// The week page and story pages for unknown urls read the archive (7 R2 files) at most once a minute per bucket in this isolate.
+// Storing an edition through PUT clears the minute, so its stories show on /week at once.
 const archiveMemo=new WeakMap();
 async function recentArchive(bucket) {
   const kept=archiveMemo.get(bucket);
@@ -79,6 +80,7 @@ export default { async fetch(request,env) {
       if(prior!==null)await env.BUCKET.put('briefing/previous.json',prior,{httpMetadata:{contentType:'application/json'}});
       await env.BUCKET.put('briefing/current.json',next,{httpMetadata:{contentType:'application/json'}});
       try{await recordEdition(env.BUCKET,data);}catch(e){console.error('Archive: the day index could not be updated',e.message);}
+      archiveMemo.delete(env.BUCKET);
       return Response.json({ok:true,edition:data.edition,count:data.stories.length});
     }
     // The MCP endpoint gets the rate limiter, one narrow save function for reader deep dives and a read of the archive, never the bucket or the write token.
@@ -94,7 +96,7 @@ export default { async fetch(request,env) {
       if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed',{status:405});
       const params=new URL(request.url).searchParams,raw=params.get('topic')||'';
       const topic=/^\d{1,2}$/.test(raw)?categories.find(c=>topicIds[c]===Number(raw))||null:null;
-      const rows=env.BUCKET?await readArchive(env.BUCKET).catch(e=>{console.error('Archive: the week could not be read',e.message);return null;}):[];
+      const rows=env.BUCKET?await recentArchive(env.BUCKET).catch(e=>{console.error('Archive: the week could not be read',e.message);return null;}):[];
       const headers={'content-type':'text/html; charset=utf-8','content-language':lang,'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','vary':'Cookie'};
       if(['sv','en'].includes(params.get('lang')))headers['set-cookie']=`wb_lang=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure; HttpOnly`;
       return new Response(request.method==='HEAD'?null:weekPage(rows,await current(env),lang,(params.get('q')||'').slice(0,100),topic),{headers});

@@ -76,6 +76,19 @@ assert(html.includes('The archive is empty so far'));
 assert.equal(r.status,200);assert(html.includes('cannot be read right now'));
 assert.equal((await worker.fetch(new Request(base+'/week',{method:'POST'}),{BUCKET:live.bucket})).status,405);
 assert((await (await worker.fetch(new Request(base+'/?lang=sv'),{BUCKET:live.bucket})).text()).includes('href="/week?lang=sv"'),'The front page links to the week');
+{
+  // /week reads the archive at most once a minute per bucket, and an edition stored through PUT shows at once.
+  const w=store();let reads=0;
+  const counting={...w.bucket,async get(key){if(key.startsWith('briefing/archive/'))reads++;return w.bucket.get(key);}};
+  w.memory.set('briefing/current.json',JSON.stringify(initial));
+  const weekOf=async()=>(await worker.fetch(new Request(base+'/week?lang=en'),{BUCKET:counting})).text();
+  await weekOf();await weekOf();
+  assert(reads>0&&reads<=7,`Two week pages read the archive once, got ${reads} reads`);
+  const fresh={...initial.stories[0],url:'https://fresh.test/1',title:'Fresh headline for the week'};
+  const putFresh=await worker.fetch(new Request(base+'/api/briefing',{method:'PUT',headers:{'content-type':'application/json','x-world-brief-write-token':'local-test-value'},body:JSON.stringify(at(new Date().toISOString(),[...initial.stories,fresh]))}),{BUCKET:counting,BRIEFING_WRITE_TOKEN:'local-test-value'});
+  assert.equal(putFresh.status,200);
+  assert((await weekOf()).includes('Fresh headline for the week'),'An edition stored through PUT shows on the week page at once');
+}
 
 // The MCP tool reads the same rows and says whether a story is still in the edition.
 const tool=async(args,env={BUCKET:live.bucket})=>(await (await worker.fetch(new Request(base+'/mcp',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'search_archive',arguments:args}})}),env)).json()).result;
