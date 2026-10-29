@@ -2,7 +2,7 @@ import initial from './initial.js';
 import { categories, page, unavailable, topicIds, topicPrefs } from './view.js';
 import {profiles} from './media.js';
 import {compare,planFor,validCoverage,hash} from './comparison.js';
-import {articlePage} from './article.js';
+import {articlePage,archivePage} from './article.js';
 import {mcp,clientKey} from './mcp.js';
 import {deepDiveRoute,deepDiveStore} from './deep-dive.js';
 import {connectPage} from './connect.js';
@@ -74,7 +74,7 @@ export default { async fetch(request,env) {
     }
     // The MCP endpoint gets the rate limiter, one narrow save function for reader deep dives and a read of the archive, never the bucket or the write token.
     if(path==='/mcp')return await mcp(request,{MCP_LIMITER:env.MCP_LIMITER},{load:()=>current(env),read:limit=>smallBody(request,limit),origin:publicOrigin(new URL(request.url)),...(env.BUCKET?{saveDeepDive:(ticket,url,entry)=>deepDiveStore(env.BUCKET).save(ticket,url,entry),readArchive:days=>readArchive(env.BUCKET,days)}:{})});
-    if(path==='/api/deep-dive'||path==='/api/deep-dive/ticket'||path==='/api/deep-dive/list')return await deepDiveRoute(request,env,{load:()=>current(env),read:limit=>smallBody(request,limit),ipKey:clientKey(request.headers.get('cf-connecting-ip')||'unknown')});
+    if(path==='/api/deep-dive'||path==='/api/deep-dive/ticket'||path==='/api/deep-dive/list')return await deepDiveRoute(request,env,{load:()=>current(env),read:limit=>smallBody(request,limit),archive:()=>readArchive(env.BUCKET),ipKey:clientKey(request.headers.get('cf-connecting-ip')||'unknown')});
     if(path==='/connect'||path==='/mine'){
       if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed',{status:405});
       const headers={'content-type':'text/html; charset=utf-8','content-language':lang,'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','vary':'Cookie'};
@@ -112,7 +112,13 @@ export default { async fetch(request,env) {
     }
     if(path==='/article'||path==='/api/compare'){
       const story=data.stories.find(s=>s.url===new URL(request.url).searchParams.get('url'));
-      if(!story)return new Response(lang==='sv'?'Artikeln finns inte längre i den aktuella utgåvan.':'This article is no longer in the current edition.',{status:404,headers:{'content-type':'text/plain; charset=utf-8'}});
+      if(!story){
+        // A story that has left the edition keeps a plain page from the week's archive, so the reader can still ask for a deep dive.
+        const wanted=new URL(request.url).searchParams.get('url');
+        const row=path==='/article'&&env.BUCKET&&wanted?(await readArchive(env.BUCKET).catch(e=>{console.error('Archive: the story page could not read the week',e.message);return [];})).find(r=>r.url===wanted):null;
+        if(row)return new Response(request.method==='HEAD'?null:archivePage(row,data,lang),{headers:{'content-type':'text/html; charset=utf-8','content-language':lang,'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','vary':'Cookie'}});
+        return new Response(lang==='sv'?'Artikeln finns inte längre i den aktuella utgåvan.':'This article is no longer in the current edition.',{status:404,headers:{'content-type':'text/plain; charset=utf-8'}});
+      }
       if(path==='/api/compare'){if(request.method==='HEAD')return new Response(null,{headers:{'content-type':'application/json','cache-control':'no-store'}});return Response.json(await compare(story,data,env,new URL(request.url).searchParams.get('refresh')==='1'),{headers:{'cache-control':'no-store'}});}
       const headers={'content-type':'text/html; charset=utf-8','content-language':lang,'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','vary':'Cookie'};
       if(['sv','en'].includes(new URL(request.url).searchParams.get('lang')))headers['set-cookie']=`wb_lang=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure; HttpOnly`;

@@ -90,7 +90,7 @@ export function deepDiveStore(bucket,now=()=>Date.now()) {
 
 let warnedNoLimiter=false;
 // /api/deep-dive (GET, DELETE), /api/deep-dive/list (GET) and /api/deep-dive/ticket (POST). The reader key travels in a header, never the url.
-export async function deepDiveRoute(request,env,{load,read,ipKey}) {
+export async function deepDiveRoute(request,env,{load,read,archive,ipKey}) {
   const url=new URL(request.url),ticketPath=url.pathname==='/api/deep-dive/ticket',listPath=url.pathname==='/api/deep-dive/list';
   const headers={'cache-control':'no-store','x-content-type-options':'nosniff'};
   const reply=(body,status=200)=>Response.json(body,{status,headers});
@@ -123,7 +123,11 @@ export async function deepDiveRoute(request,env,{load,read,ipKey}) {
   let body;
   try{const raw=await read(4096);if(raw===null)return reply({error:'Request too large'},413);body=JSON.parse(raw);}catch{return reply({error:'Invalid request'},400);}
   if(!body||typeof body.ticket!=='string'||!ticketPattern.test(body.ticket)||!['sv','en'].includes(body.lang)||typeof body.url!=='string')return reply({error:'Invalid request'},400);
-  const story=(await load()).stories.find(s=>s.url===body.url);
+  // A story that has left the edition can still get a deep dive while the archive lists it (7 days).
+  let story=(await load()).stories.find(s=>s.url===body.url);
+  if(!story&&archive){
+    try{story=(await archive()).find(r=>r.url===body.url);}catch(e){console.error('Deep dive: the archive could not be read',e.message);return reply({error:'Storage unavailable'},503);}
+  }
   if(!story)return reply({error:'Story not found'},404);
   const about={title:clean(String(story.title||'')).slice(0,limits.sourceTitle),source:clean(String(story.source||'')).slice(0,limits.publisher)};
   const result=await store.register(readerKey,body.ticket,story.url,body.lang,about);

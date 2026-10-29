@@ -4,6 +4,7 @@ import initial from '../worker/initial.js';
 import {checkDeepDive,deepDiveStore,limits} from '../worker/deep-dive.js';
 import {deepDiveClient} from '../worker/deep-dive-view.js';
 import {mineClient} from '../worker/mine.js';
+import {stockholmDay} from '../worker/archive.js';
 
 // Reader deep dives: tickets, the MCP save tool, reading back with the reader key, expiry and the page.
 const memory=new Map();
@@ -141,4 +142,34 @@ assert(!/innerHTML|insertAdjacentHTML|outerHTML|document\.write/.test(mineClient
 assert(!/[?&](key|reader|ticket)=/.test(mineClient),'The reader key never goes in a url');
 assert(!/innerHTML|insertAdjacentHTML|outerHTML|document\.write/.test(deepDiveClient),'The client never parses stored text as HTML');
 assert(!/[?&](key|reader|ticket)=/.test(deepDiveClient),'The reader key never goes in a url');
+// A story that has left the edition keeps a plain page from the archive, and can still get a deep dive.
+const gone={title:'Old <b>finding</b>',source:'Example Wire',url:'https://archived.example.com/story',category:'Science',firstSeen:new Date().toISOString()};
+memory.set(`briefing/archive/${stockholmDay(Date.now())}.json`,JSON.stringify({day:stockholmDay(Date.now()),updatedAt:gone.firstSeen,stories:[gone]}));
+const goneUrl=lang=>'/article?'+new URLSearchParams({url:gone.url,lang});
+const gonePage=await call(goneUrl('sv'));
+assert.equal(gonePage.status,200);assert.equal(gonePage.headers.get('cache-control'),'no-store');
+const goneHtml=await gonePage.text();
+assert(goneHtml.includes('Old &lt;b&gt;finding&lt;/b&gt;')&&!goneHtml.includes('<b>finding'),'The archived headline is escaped');
+assert(goneHtml.includes('id="deep-dive"')&&goneHtml.includes('har lämnat den aktuella utgåvan')&&goneHtml.includes('noindex'));
+assert(goneHtml.includes('href="https://archived.example.com/story"')&&!goneHtml.includes('id="comparison"'));
+assert(goneHtml.includes(JSON.stringify(gone.url).slice(1,-1)),'The deep-dive task names the archived url');
+assert.equal((await call('/article?'+new URLSearchParams({url:'https://never.example.com/x',lang:'sv'}))).status,404);
+assert.equal((await call('/api/compare?'+new URLSearchParams({url:gone.url}))).status,404,'Comparison stays limited to the edition');
+assert.equal((await call(goneUrl('sv'),{env:{}})).status,404,'Without storage there is no archive page');
+const ticket6='dt_'+'z'.repeat(22);
+assert.equal((await register(keyA,{ticket:ticket6,url:gone.url,lang:'sv'})).status,201);
+assert.equal(JSON.parse((await save({...good,ticket:ticket6,url:gone.url,title:'Archived dive'})).content[0].text).saved,true);
+assert.equal((await (await read(keyA,gone.url)).json()).entry?.title,'Archived dive');
+const archivedStory=await worker.fetch(new Request(base+'/mcp',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'get_story',arguments:{url:gone.url}}})}),{BUCKET:bucket});
+const archivedJson=JSON.parse((await archivedStory.json()).result.content[0].text);
+assert.equal(archivedJson.inEdition,false);assert.equal(archivedJson.source,'Example Wire');assert.match(archivedJson.notice,/left the current edition/);
+assert.equal(archivedJson.summary,undefined,'The archive has no excerpt to return');
+// An unreadable archive gives a storage error on the ticket and a plain 404 on the page.
+const broken={...bucket,async get(key){if(key.startsWith('briefing/archive/'))throw new Error('archive down');return bucket.get(key);}};
+assert.equal((await register(keyA,{ticket:'dt_'+'q'.repeat(22),url:gone.url,lang:'sv'})).status,201);
+assert.equal((await call('/api/deep-dive/ticket',{method:'POST',key:keyA,body:{ticket:'dt_'+'p'.repeat(22),url:gone.url,lang:'sv'},env:{BUCKET:broken}})).status,503);
+assert.equal((await call(goneUrl('en'),{env:{BUCKET:broken}})).status,404);
+// The week page offers a deep dive for rows that have left the edition, and none for rows still in it.
+const weekHtml=await (await call('/week?lang=sv')).text();
+assert(weekHtml.includes(('/article?'+new URLSearchParams({url:gone.url,lang:'sv'})+'#deep-dive').replace(/&/g,'&amp;'))&&weekHtml.includes('>Fördjupa</a>'));
 console.log('Deep dive checks passed');
