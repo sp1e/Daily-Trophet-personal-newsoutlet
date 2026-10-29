@@ -10,7 +10,9 @@ Preserve original links, publisher-profile methodology, source comparisons, open
 
 A story page offers a deep dive: the reader's own Claude or Codex, connected over MCP, researches open sources on the reader's subscription and saves an account with numbered citations. Only that reader sees it, for 7 days. The site makes no AI calls. The reader key in the browser is the optional account; copying it to another device brings the deep dives along. My deep dives (`/mine`) lists them, and the text stays readable there after the story has left the edition.
 
-This week (`/week`) lists the headlines of the last 7 days' editions with search and a topic filter. It keeps headline, publisher, link and time only, so a reader can find a story that has left the edition.
+This week (`/week`) lists the headlines of the last 7 days' editions with search and a topic filter. It keeps headline, publisher, link and time only, so a reader can find a story that has left the edition. Each such row links to a plain story page (`/article`) with that information and the deep-dive section, so a reader can still ask their assistant for a deep dive for 7 days.
+
+My topics, under Customise, lets a reader hide topics and change their order. The choice lives in the `wb_topics` cookie, so the server draws the topic list and the overview in that order. A hidden topic still opens from a link.
 
 Search covers the current edition's headlines, summaries, and publisher names. Headlines stay in the language the publisher wrote them in; when an edition has both Swedish and English stories, readers can filter by article language. Search and political-profile filters share a disclosure that stays open while either filter is active. Navigation retains language, topic, and search context.
 

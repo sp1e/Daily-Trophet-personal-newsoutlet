@@ -22,7 +22,7 @@ The first four tools are read-only and read `briefing/current.json` from R2. `se
 |---|---|---|
 | `get_briefing` | `topic`, `limit` (1–60, default 20), `since` (ISO 8601) | Breaking items and stories. Without a topic the stories alternate between topics. Each story has `firstSeen` and `newInEdition`; `since` keeps the stories that first appeared after that time. |
 | `search_news` | `query`, `topic`, `limit` (1–50, default 10) | Stories where every query word starts a word in the headline, excerpt, publisher or topic. Headline matches come first. |
-| `get_story` | `url` | One story with its AllSides profile, other publishers' checked reports and the open-source summary when there is one. |
+| `get_story` | `url` | One story with its AllSides profile, other publishers' checked reports and the open-source summary when there is one. A story that has left the edition comes from the archive with `inEdition: false` and only headline, publisher, topic and link. |
 | `list_topics` | none | Topics with names, counts, stories per publisher, time windows and links, and the publishers with their profiles. |
 | `search_archive` | `query` (required), `topic`, `days` (1–7, default 7), `limit` (1–50, default 20) | Headlines from the last days' editions where every query word starts a word in the headline or publisher. Each hit has `firstSeen` and `inEdition`; the archive keeps no excerpts. |
 | `save_deep_dive` | `ticket`, `url`, `title`, `text`, `sources` | Stores the reader's deep dive and returns the story page link. |
@@ -52,7 +52,7 @@ Feed text is third-party content. The server instructions and a `notice` field i
 A story page has a **Deep dive** section (`worker/deep-dive-view.js`). The reader's own Claude or Codex does the research and writing on the reader's subscription; the site makes no AI calls and holds no model key.
 
 1. The browser creates an anonymous reader key (`rk_` and 43 base64url characters) in `localStorage` under `wb_reader_v1`, and a ticket (`dt_` and 22 characters) for the page view.
-2. It registers the ticket with `POST /api/deep-dive/ticket` (header `X-Reader-Key`, body `{ticket, url, lang}`). The story must be in the current edition.
+2. It registers the ticket with `POST /api/deep-dive/ticket` (header `X-Reader-Key`, body `{ticket, url, lang}`). The story must be in the current edition or in the archive index of the last 7 days. A story that has left the edition gets a plain page at the same `/article?url=` address, built from its archive row (headline, publisher, topic, link, time) with the deep-dive section and no excerpt or comparison.
 3. **Deep dive with Claude** opens `https://claude.ai/new?q=` with the task. **Copy the task** copies the same text for Codex or Claude Code. The `q` parameter is undocumented, so the copy button is the fallback.
 4. The assistant reads the story with `get_story`, searches the web and calls `save_deep_dive`.
 5. The page polls `GET /api/deep-dive?url=` with the reader key for 20 minutes and renders the result. The answer is `{entry}`, with `null` when there is none. `DELETE` on the same path removes it.
