@@ -76,7 +76,7 @@ body{transition:padding-right .22s cubic-bezier(.2,.7,.2,1)}
 .chat-text{font-size:14px;line-height:1.7;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .chat-you .chat-text{padding:8px 12px;background:var(--muted);border-radius:4px}
 .chat-note{font-size:12px;color:var(--soft);margin:0 0 16px}
-.chat-note a{color:var(--accent);text-decoration:underline}
+.chat-note a,.chat-text a{color:var(--accent);text-decoration:underline;overflow-wrap:anywhere}
 .chat-activity{min-height:24px;margin:0;padding:0 18px;font-size:12px;color:var(--accent)}
 .chat-foot{padding:10px 18px 16px;border-top:1px solid var(--line)}
 .chat-dive{width:100%;margin-bottom:10px;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
@@ -86,7 +86,27 @@ body{transition:padding-right .22s cubic-bezier(.2,.7,.2,1)}
 `;
 
 // Runs on the story page after the deep-dive client, which lends it the ticket and the result (window.dailyTrophetDeepDive).
+// Claude's answer as text nodes and links, never HTML. Markdown links [label](https://…) and bare https addresses
+// become links; a Markdown link also shows its host, so a label cannot pass one site off as another.
+export const chatLinks=String.raw`function fillAnswer(target, text) {
+  const pattern = /\[([^\]\n]{1,300})\]\((https:\/\/[^\s()]{1,2000})\)|https:\/\/[^\s<>"'()\[\]]{1,2000}/g;
+  const link = (href, label) => { try { const u = new URL(href); if (u.protocol !== 'https:' || u.username || u.password) return null; const a = document.createElement('a'); a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = label === undefined ? href : label + ' (' + u.hostname + ')'; return a; } catch (_) { return null; } };
+  target.replaceChildren();
+  let at = 0;
+  for (const m of text.matchAll(pattern)) {
+    let href = m[2] || m[0], tail = '';
+    // A bare address that ends a sentence keeps the full stop outside the link.
+    if (!m[2]) { const end = /[.,;:!?]+$/.exec(href); if (end) { tail = end[0]; href = href.slice(0, -tail.length); } }
+    if (m.index > at) target.append(text.slice(at, m.index));
+    target.append(link(href, m[2] ? m[1] : undefined) || m[0].slice(0, m[0].length - tail.length));
+    if (tail) target.append(tail);
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) target.append(text.slice(at));
+}`;
+
 export const chatClient=String.raw`(() => {
+  ${chatLinks}
   const config = JSON.parse(document.getElementById('chat-state').textContent), t = config.copy, l = config.lang, bridge = config.bridge;
   const $ = id => document.getElementById(id);
   const panel = $('chat-panel'), log = $('chat-log'), body = $('chat-body'), foot = $('chat-foot'), form = $('chat-form'), input = $('chat-input');
@@ -114,7 +134,7 @@ export const chatClient=String.raw`(() => {
   async function ask(text, shown) {
     if (running) return;
     message('you', shown || text);
-    let answer = null; // Made when the first words arrive, so the log shows no empty answer while Claude searches.
+    let answer = null, written = ''; // Made when the first words arrive, so the log shows no empty answer while Claude searches.
     running = new AbortController(); busy(true); activity.textContent = t.thinking;
     let saving = false, done = null, problem = '';
     try {
@@ -130,7 +150,7 @@ export const chatClient=String.raw`(() => {
         while ((at = buffer.indexOf('\n')) >= 0) {
           const line = buffer.slice(0, at); buffer = buffer.slice(at + 1);
           let event; try { event = JSON.parse(line); } catch (_) { continue; }
-          if (event.type === 'text') { if (!answer) answer = message('claude', ''); answer.textContent += event.text; activity.textContent = ''; toEnd(); }
+          if (event.type === 'text') { if (!answer) answer = message('claude', ''); written += event.text; fillAnswer(answer, written); activity.textContent = ''; toEnd(); }
           else if (event.type === 'tool') { activity.textContent = t[event.kind] || t.other; if (event.kind === 'save') saving = true; }
           else if (event.type === 'done') done = event;
         }
