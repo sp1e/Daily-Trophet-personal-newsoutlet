@@ -100,9 +100,26 @@ export default `
 .connect a{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
 .connect code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em}
 .connect pre{margin:0 0 14px;padding:14px 16px;background:var(--muted);border-radius:4px;white-space:pre-wrap;overflow-wrap:anywhere}
-.mcp-address{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 34px}
-.mcp-label{flex-basis:100%;font-size:12px;color:var(--soft)}
-.mcp-address code{padding:11px 14px;background:var(--muted);border-radius:4px;font-size:16px;overflow-wrap:anywhere}
+.connect-pick{margin:0 0 6px}.connect-pick-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.connect-pick button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:54px;margin:0;padding:8px 16px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink);font-size:14px;line-height:1.35;text-align:left}
+.connect-pick button span{font-size:12px;color:var(--soft)}
+.connect-pick button:hover{background:var(--muted)}
+.connect-pick button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.connect-pick button[aria-pressed="true"] span{color:inherit}
+.connect .connect-note{font-size:13px;line-height:1.6;color:var(--soft);margin:0 0 8px}
+.connect .connect-steps{list-style:none;padding:0;margin:8px 0 0}
+.connect .connect-steps>li{position:relative;counter-increment:step;margin:0;padding:0 0 22px 56px}
+.connect-steps{counter-reset:step}
+.connect-steps>li:before{content:counter(step);position:absolute;left:0;top:0;display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--accent);border-radius:50%;color:var(--accent);font-size:15px;font-weight:650;line-height:1}
+.connect-steps>li:not(:last-child):after{content:'';position:absolute;left:18px;top:44px;bottom:8px;width:1px;background:var(--line)}
+.connect-steps h3{font-size:19px;line-height:36px;letter-spacing:-.02em;margin:0 0 4px}
+.connect-steps p{margin:0 0 12px}
+.connect-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:6px 0 12px}
+.connect-row code{min-width:0;padding:11px 14px;background:var(--muted);border-radius:4px;font-size:15px;overflow-wrap:anywhere}
+.connect a.connect-go{display:inline-flex;align-items:center;min-height:46px;padding:10px 18px;border:1px solid var(--line);border-radius:4px;font-size:14px;text-decoration:none}
+.connect a.connect-go:hover,.connect a.connect-go.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.connect a.connect-go.primary:hover{text-decoration:underline}
+.connect .connect-asks{list-style:none;padding:0;margin:0}.connect .connect-asks li{margin:0}.connect-asks a{display:inline-flex;align-items:center;min-height:44px}
+.connect-more{border-top:1px solid var(--line)}.connect-more>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;list-style:none;font-size:19px;font-weight:600;letter-spacing:-.02em;cursor:pointer}.connect-more>summary::-webkit-details-marker{display:none}.connect-more>summary:after{content:'+';font-size:20px;font-weight:400;color:var(--soft)}.connect-more[open]>summary:after{content:'−'}.connect-more[open]{padding-bottom:14px}
 .mcp-copy{min-height:44px;margin:0;padding:10px 16px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}.mcp-copy:hover{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 footer a{display:inline-flex;align-items:center;min-height:44px;margin-block:-12px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}footer a:hover{text-decoration-color:var(--accent)}
 .mcp-tools{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 22px;margin:0 0 16px}

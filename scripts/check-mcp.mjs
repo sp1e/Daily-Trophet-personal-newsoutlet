@@ -161,6 +161,13 @@ for(const lang of ['sv','en']){
   assert(connect.includes(base+'/mcp'));assert(connect.includes('claude mcp add --transport http daily-trophet '+base+'/mcp'));
   assert(connect.includes(lang==='sv'?'Läs Daily Trophet i Claude':'Read Daily Trophet in Claude'));
   assert.equal(mark(connect),mark(overview),'The connect page uses the same brand mark as the overview');
+  // One panel per client, a copy button for the address and each command, and a first question handed to the reader's own Claude.
+  assert.deepEqual([...connect.matchAll(/<section id="([a-z-]+)" data-client="\1">/g)].map(m=>m[1]),['claude','claude-code','codex','other']);
+  assert.deepEqual([...connect.matchAll(/data-show="([a-z-]+)"/g)].map(m=>m[1]),['claude','claude-code','codex','other'],'The picker has a button per panel');
+  for(const value of [base+'/mcp','claude mcp add --transport http daily-trophet '+base+'/mcp','codex mcp add daily-trophet --url '+base+'/mcp'])assert(connect.includes(`data-copy="${value}"`),'A copy button holds '+value);
+  const asks=[...connect.matchAll(/href="(https:\/\/claude\.ai\/new\?q=[^"]+)"/g)].map(m=>new URL(m[1].replaceAll('&amp;','&')).searchParams.get('q'));
+  assert.equal(asks.length,3);assert(asks.every(q=>q.endsWith(lang==='sv'?'(Svara med Daily Trophet-anslutningen.)':'(Answer with the Daily Trophet connector.)')),'Every question names the connector');
+  assert(connect.includes('href="https://claude.ai/settings/connectors"'));
   assert(overview.includes(`<a href="/connect?lang=${lang}">`),'The overview footer links the connect page');
   const article=await html('/article?'+new URLSearchParams({url:first.url,lang}));
   assert(article.includes(`<a href="/connect?lang=${lang}">`),'The article footer links the connect page');
