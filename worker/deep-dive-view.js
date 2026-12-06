@@ -52,7 +52,8 @@ export const deepDiveClient=String.raw`(() => {
   const keyName = 'wb_reader_v1', keyPattern = /^rk_[A-Za-z0-9_-]{43}$/;
   let memoryKey = null, ticket = null, registered = null, polling = null, deadline = 0;
   const random = bytes => { const a = crypto.getRandomValues(new Uint8Array(bytes)); return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
-  function storedKey() { try { const k = localStorage.getItem(keyName); return k && keyPattern.test(k) ? k : null; } catch (_) { return memoryKey; } }
+  // memoryKey covers both a blocked read and a write that failed (full storage), so this page keeps one key.
+  function storedKey() { try { const k = localStorage.getItem(keyName); return k && keyPattern.test(k) ? k : memoryKey; } catch (_) { return memoryKey; } }
   function readerKey() {
     let key = storedKey();
     if (key) return key;
@@ -131,6 +132,10 @@ export const deepDiveClient=String.raw`(() => {
   const open = event => { if (event.type === 'auxclick' && event.button !== 1) return; prepare().then(waitForEntry, () => {}); };
   start.addEventListener('click', open);
   start.addEventListener('auxclick', open);
+  // "Open in new tab" from the context menu and dragging the link use start.href without a click: give it a ticket first.
+  const ready = () => { prepare().then(waitForEntry, () => {}); };
+  start.addEventListener('contextmenu', ready);
+  start.addEventListener('dragstart', ready);
   $('deep-dive-copy').addEventListener('click', async () => {
     // Copy inside the click itself: Safari refuses clipboard writes after a network wait.
     const pending = prepare(), task = $('deep-dive-task').querySelector('pre').textContent;

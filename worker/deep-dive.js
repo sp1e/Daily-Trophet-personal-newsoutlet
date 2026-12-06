@@ -43,6 +43,12 @@ export function checkDeepDive(args,storyUrl) {
 const asJson={httpMetadata:{contentType:'application/json'}};
 const ticketKey=async ticket=>'deepdives/tickets/'+await hash(ticket);
 const entryKey=async(reader,url)=>`deepdives/readers/${reader}/${await hash(url)}`;
+// Every page of an R2 listing; one call returns at most 1,000 objects.
+async function listAll(bucket,prefix) {
+  const out=[];let cursor;
+  do{const page=await bucket.list({prefix,...(cursor?{cursor}:{})});out.push(...page.objects);cursor=page.truncated?page.cursor:undefined;}while(cursor);
+  return out;
+}
 
 // Storage under deepdives/ in the edition bucket. Readers are known only by the hash of their key.
 export function deepDiveStore(bucket,now=()=>Date.now()) {
@@ -59,8 +65,12 @@ export function deepDiveStore(bucket,now=()=>Date.now()) {
       const key=await ticketKey(ticket),stored=await bucket.get(key);
       if(!stored)return {error:'Unknown or already used ticket. Ask the reader to press the deep-dive button on the story page again and use the new ticket.'};
       const t=await stored.json();
+      if(t.used)return {error:'Unknown or already used ticket. Ask the reader to press the deep-dive button on the story page again and use the new ticket.'};
       if(Date.parse(t.expiresAt)<=now())return {error:'The ticket has expired. Ask the reader to press the deep-dive button again.'};
       if(t.url!==url)return {error:'This ticket belongs to another story. Use the url from the reader’s request.'};
+      // Claim the ticket with a write conditional on the copy just read, so two calls at once cannot both use it.
+      const claimed=await bucket.put(key,JSON.stringify({...t,used:true}),{...asJson,...(stored.etag?{onlyIf:{etagMatches:stored.etag}}:{})});
+      if(claimed===null)return {error:'Unknown or already used ticket. Ask the reader to press the deep-dive button on the story page again and use the new ticket.'};
       const savedAt=new Date(now()).toISOString(),expiresAt=new Date(now()+keepDays*day).toISOString();
       await bucket.put(await entryKey(t.reader,url),JSON.stringify({url,lang:t.lang,...(t.story?{story:t.story}:{}),...entry,savedAt,expiresAt}),asJson);
       await bucket.delete(key);
@@ -79,11 +89,23 @@ export function deepDiveStore(bucket,now=()=>Date.now()) {
     },
     // The newest deep dives first, without their text. One list call and at most listLimit reads per request.
     async list(readerKey) {
-      const {objects}=await bucket.list({prefix:`deepdives/readers/${await hash(readerKey)}/`});
+      const objects=await listAll(bucket,`deepdives/readers/${await hash(readerKey)}/`);
       const newest=[...objects].sort((a,b)=>b.uploaded-a.uploaded).slice(0,listLimit);
       const entries=await Promise.all(newest.map(async o=>{const stored=await bucket.get(o.key);return stored?await stored.json():null;}));
       return entries.filter(e=>e&&Date.parse(e.expiresAt)>now())
         .map(e=>({url:e.url,lang:e.lang,title:e.title,...(e.story?{story:e.story}:{}),savedAt:e.savedAt,expiresAt:e.expiresAt}));
+    },
+    // Run from the scheduled refresh: deletes tickets and deep dives past their lifetime, judged by upload time
+    // (a ticket lives ticketHours, a deep dive keepDays from its save), at most maxDeletes per run.
+    async sweep(maxDeletes=500) {
+      let deleted=0;
+      for(const [prefix,lifetime] of [['deepdives/tickets/',ticketHours*3600000],['deepdives/readers/',keepDays*day]]){
+        for(const o of await listAll(bucket,prefix)){
+          if(deleted>=maxDeletes)return {deleted};
+          if(now()-new Date(o.uploaded).getTime()>lifetime){await bucket.delete(o.key);deleted++;}
+        }
+      }
+      return {deleted};
     }
   };
 }

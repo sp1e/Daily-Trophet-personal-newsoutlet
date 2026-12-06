@@ -12,14 +12,20 @@ export function stockholmDay(timestamp) {
 }
 
 // Adds an edition's new stories to the index for the Stockholm day it was published. A story already listed that day keeps its entry.
+// The write is conditional on the file read, so two editions stored at once cannot drop each other's rows; a lost race reads again.
 export async function recordEdition(bucket,data) {
-  const day=stockholmDay(Date.parse(data.updatedAt)),key=dayKey(day),stored=await bucket.get(key);
-  const rows=stored?(await stored.json()).stories:[],known=new Set(rows.map(r=>r.url));
-  const added=data.stories.filter(s=>!known.has(s.url)).map(s=>({title:s.title,source:s.source,url:s.url,category:s.category,firstSeen:s.firstSeen||data.updatedAt}));
-  if(stored&&!added.length)return {day,stories:rows.length,added:0};
-  const stories=[...rows,...added].slice(-dayLimit);
-  await bucket.put(key,JSON.stringify({day,updatedAt:data.updatedAt,stories}),asJson);
-  return {day,stories:stories.length,added:added.length};
+  const day=stockholmDay(Date.parse(data.updatedAt)),key=dayKey(day);
+  for(let attempt=0;attempt<3;attempt++){
+    const stored=await bucket.get(key);
+    const rows=stored?(await stored.json()).stories:[],known=new Set(rows.map(r=>r.url));
+    const added=data.stories.filter(s=>!known.has(s.url)).map(s=>({title:s.title,source:s.source,url:s.url,category:s.category,firstSeen:s.firstSeen||data.updatedAt}));
+    if(stored&&!added.length)return {day,stories:rows.length,added:0};
+    const stories=[...rows,...added].slice(-dayLimit);
+    const onlyIf=stored?.etag?{etagMatches:stored.etag}:stored?undefined:{etagDoesNotMatch:'*'};
+    const saved=await bucket.put(key,JSON.stringify({day,updatedAt:data.updatedAt,stories}),{...asJson,...(onlyIf?{onlyIf}:{})});
+    if(saved!==null)return {day,stories:stories.length,added:added.length};
+  }
+  throw Error('The day index kept changing during the write');
 }
 
 const row=r=>r&&['title','source','url','category','firstSeen'].every(k=>typeof r[k]==='string')&&Number.isFinite(Date.parse(r.firstSeen))&&/^https:\/\//i.test(r.url)&&categories.includes(r.category);

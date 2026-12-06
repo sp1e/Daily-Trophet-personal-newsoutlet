@@ -197,7 +197,7 @@ export async function collectFeeds(fetcher=fetch, now=Date.now()) {
       try {
         const host=new URL(feed.url).hostname;
         const r=await fetchFixed(feed.url,[host],fetcher);
-        if(!r.ok)throw Error('HTTP '+r.status);
+        if(!r.ok){await r.body?.cancel();throw Error('HTTP '+r.status);}
         return parseFeed(await readBounded(r,1000000),feed,now);
       } catch(e) {errors.push({source:feed.source,category:feed.category,error:e.message});return [];}
     }));

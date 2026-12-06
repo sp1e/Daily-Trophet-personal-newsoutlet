@@ -10,7 +10,7 @@ const copy={
   sv:{title:'Anslut Claude eller Codex',back:'Till nyheterna',heading:'Läs Daily Trophet i Claude eller Codex',description:'Lägg till Daily Trophet som MCP-anslutning, så kan Claude eller Codex läsa dagens utgåva: rubriker, utdrag, ämnen och medieprofiler. Med knappen Fördjupa på en artikelsida kan din AI-assistent också skriva en fördjupning som bara du ser. Anslutningen kräver inget konto.',
     lead:'Tre steg, inget konto. Sedan kan din AI-assistent läsa dagens utgåva: rubriker, utdrag, ämnen och medieprofiler.',
     pick:'Var använder du din AI-assistent?',clients:{claude:['Claude','webben, datorn och mobilen'],'claude-code':['Claude Code','terminalen'],codex:['Codex','terminalen'],other:['Annan klient','MCP']},
-    address:'Serveradress',copy:'Kopiera',copied:'Kopierad',copyAddress:'Kopiera serveradressen',copyCommand:'Kopiera kommandot',
+    address:'Serveradress',copy:'Kopiera',copied:'Kopierad',selected:'Markerad',copyFailed:'Kopieringen nekades. Texten är markerad: tryck Ctrl+C, eller ⌘C på Mac.',copyAddress:'Kopiera serveradressen',copyCommand:'Kopiera kommandot',
     appTitle:'Claude på webben, datorn och mobilen',
     app:[['Kopiera serveradressen',''],
       ['Lägg till den i Claude','Öppna inställningarna för anslutningar och klicka på <b>Add custom connector</b>. Skriv <b>Daily Trophet</b> som namn, klistra in adressen och klicka på <b>Add</b>. Lämna Advanced settings tomma.'],
@@ -30,7 +30,7 @@ const copy={
   en:{title:'Connect Claude or Codex',back:'Back to the news',heading:'Read Daily Trophet in Claude or Codex',description:'Add Daily Trophet as an MCP connector and Claude or Codex can read the current edition: headlines, excerpts, topics and media profiles. With the Deep dive button on a story page, your AI assistant can also write a deep dive that only you see. The connector needs no account.',
     lead:'Three steps, no account. Then your AI assistant can read the current edition: headlines, excerpts, topics and media profiles.',
     pick:'Where do you use your AI assistant?',clients:{claude:['Claude','web, desktop and mobile'],'claude-code':['Claude Code','terminal'],codex:['Codex','terminal'],other:['Other client','MCP']},
-    address:'Server address',copy:'Copy',copied:'Copied',copyAddress:'Copy the server address',copyCommand:'Copy the command',
+    address:'Server address',copy:'Copy',copied:'Copied',selected:'Selected',copyFailed:'Copying was blocked. The text is selected: press Ctrl+C, or ⌘C on a Mac.',copyAddress:'Copy the server address',copyCommand:'Copy the command',
     appTitle:'Claude on the web, desktop and mobile',
     app:[['Copy the server address',''],
       ['Add it in Claude','Open the connector settings and click <b>Add custom connector</b>. Enter <b>Daily Trophet</b> as the name, paste the address and click <b>Add</b>. Leave Advanced settings empty.'],
@@ -68,6 +68,9 @@ const connectClient=String.raw`(() => {
         console.warn('Copying failed', e);
         const code = button.parentElement.querySelector('code');
         if (code) getSelection().selectAllChildren(code);
+        // Say so, on the button and to screen readers, since a selection alone is easy to miss.
+        button.textContent = button.dataset.selected; status.textContent = button.dataset.fail;
+        setTimeout(() => { button.textContent = label; status.textContent = ''; }, 4000);
       }
     });
   });
@@ -94,7 +97,7 @@ const connectClient=String.raw`(() => {
 export function connectPage(l,origin) {
   const t=copy[l],endpoint=origin+'/mcp',command=`claude mcp add --transport http daily-trophet ${endpoint}`,codex=`codex mcp add daily-trophet --url ${endpoint}`;
   const list=(items,tag='ul')=>`<${tag}>${items.map(i=>`<li>${i}</li>`).join('')}</${tag}>`;
-  const copyRow=(value,name)=>`<div class="connect-row"><code>${esc(value)}</code><button type="button" class="mcp-copy" data-copy="${esc(value)}" data-done="${t.copied}" aria-label="${name}" hidden>${t.copy}</button></div>`;
+  const copyRow=(value,name)=>`<div class="connect-row"><code>${esc(value)}</code><button type="button" class="mcp-copy" data-copy="${esc(value)}" data-done="${t.copied}" data-selected="${t.selected}" data-fail="${t.copyFailed}" aria-label="${name}" hidden>${t.copy}</button></div>`;
   const out=(href,label,primary)=>`<a class="connect-go${primary?' primary':''}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
   // Each step is a heading, a sentence and the thing to press.
   const steps=(items,extras)=>`<ol class="connect-steps">${items.map(([title,text],i)=>`<li><h3>${title}</h3>${text?`<p>${text}</p>`:''}${extras[i]||''}</li>`).join('')}</ol>`;

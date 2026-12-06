@@ -84,7 +84,7 @@ BleepingComputer was added and removed the same day: its feed answered the Worke
 
 Feeds have fixed publisher allowlists, redirect checks, timeouts, and response-size limits. XML entity declarations are rejected, and HTML is reduced to text. An invalid or insufficient edition leaves the published edition unchanged. Conditional R2 writes prevent a refresh from replacing an edition changed concurrently. A failed feed can be omitted if the remaining feeds meet validation requirements.
 
-Public health information is available at `GET /api/editorial/status`. Check both its status and the edition's `updatedAt`; successful source deployment alone does not prove a news refresh succeeded. The reader shows a stale notice after 36 hours. It checks for a newer edition every five minutes while open without interrupting reading.
+Public health information is available at `GET /api/editorial/status`. It shows times and counts only: feed and page-picture errors are counted there, while their messages stay in `editorial/status.json` and the logs. Check both its status and the edition's `updatedAt`; successful source deployment alone does not prove a news refresh succeeded. The reader shows a stale notice after 36 hours. It checks for a newer edition every five minutes while open without interrupting reading.
 
 ## Archive
 

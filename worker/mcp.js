@@ -175,9 +175,9 @@ const handlers={
   async list_topics(args,load,origin) {
     // Stories per publisher in one topic, largest first, so a client can see when one publisher dominates.
     const spread=rows=>[...rows.reduce((m,s)=>m.set(s.source,(m.get(s.source)||0)+1),new Map())].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([name,stories])=>({name:clean(name),stories}));
-    const data=await load(),count=key=>data.stories.filter(s=>s.category===key||s.source===key).length;
+    const data=await load(),inTopic=c=>data.stories.filter(s=>s.category===c).length,byPublisher=name=>data.stories.filter(s=>s.source===name).length;
     const publishers=[...new Set(data.stories.map(s=>s.source))].sort((a,b)=>a.localeCompare(b));
-    return {...edition(data),topics:categories.map(c=>({topic:c,name:category(c,'en'),nameSv:category(c,'sv'),stories:count(c),publishers:spread(data.stories.filter(s=>s.category===c)),windowHours:feedWindowHours(c),url:origin+`/?topic=${topicIds[c]}#briefing`})),publishers:publishers.map(name=>({name:clean(name),stories:count(name),profile:profile(name)}))};
+    return {...edition(data),topics:categories.map(c=>({topic:c,name:category(c,'en'),nameSv:category(c,'sv'),stories:inTopic(c),publishers:spread(data.stories.filter(s=>s.category===c)),windowHours:feedWindowHours(c),url:origin+`/?topic=${topicIds[c]}#briefing`})),publishers:publishers.map(name=>({name:clean(name),stories:byPublisher(name),profile:profile(name)}))};
   }
 };
 

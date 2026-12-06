@@ -12,7 +12,9 @@ export function stockholmSlot(timestamp) {
 export function isRefreshHour(timestamp) {return [7,12,20].includes(stockholmSlot(timestamp).hour);}
 export function excerpt(text) {
   const words=String(text).trim().split(/\s+/);
-  return words.slice(0,40).join(' ')+(words.length>40?'…':'');
+  const out=words.slice(0,40).join(' ')+(words.length>40?'…':'');
+  // A summary over 2,500 characters fails validation and would sink the whole edition; long unbroken strings are cut.
+  return out.length>2500?out.slice(0,2499)+'…':out;
 }
 export const topicPlaces=15;
 // Publishers take turns, each with its next item in feed order, so a feed listed late still gets places;
@@ -61,17 +63,19 @@ export async function refreshFeeds(env,fetcher=fetch,now=Date.now(),scheduled=fa
   }
   const stored=await env.BUCKET.get('briefing/current.json');
   const previous=stored?await stored.json():null;
+  // Checked before any network request, so a newer edition costs no feed or page fetches.
+  if(previous&&Date.parse(previous.updatedAt)>now)return {skipped:true,reason:'newer-edition'};
   try {
     const {items,errors}=await collectFeeds(fetcher,now);
     let next=makeEdition(items,previous,errors,now);
     const pictures=await addPageImages(next.stories,fetcher);
     const pictured={...next,stories:pictures.stories};
     if(valid(pictured)&&new TextEncoder().encode(JSON.stringify(pictured)).length<=500000)next=pictured;
-    if(previous&&Date.parse(previous.updatedAt)>now)return {skipped:true,reason:'newer-edition'};
-    if(previous)await env.BUCKET.put('briefing/previous.json',JSON.stringify(previous),metadata);
     const saved=await env.BUCKET.put('briefing/current.json',JSON.stringify(next),{
       ...metadata,onlyIf:stored?{etagMatches:stored.etag}:{etagDoesNotMatch:'*'}});
     if(saved===null)return {skipped:true,reason:'concurrent-update'};
+    // Only after the conditional write succeeded is `previous` the edition this one replaced.
+    if(previous)await env.BUCKET.put('briefing/previous.json',JSON.stringify(previous),metadata);
     // The archive is an index next to the edition; failing to update it leaves the edition published.
     try{await recordEdition(env.BUCKET,next);}catch(e){console.error('Archive: the day index could not be updated',e.message);}
     const status={mode:'rss',status:'success',updatedAt:next.updatedAt,stories:next.stories.length,
