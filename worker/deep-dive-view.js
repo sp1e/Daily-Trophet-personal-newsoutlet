@@ -1,6 +1,7 @@
 // The deep-dive section on a story page. The reader's own AI assistant writes the text over MCP
 // (save_deep_dive in mcp.js); the browser keeps the reader key and shows the text as plain text.
 import {keepDays} from './deep-dive.js';
+import {chatOpenButton} from './chat.js';
 
 const copy={
   sv:{title:'Fördjupning',intro:`Låt din egen AI-assistent söka i öppna källor och skriva en genomgång av nyheten med källhänvisningar. Den använder ditt eget abonnemang. Texten sparas här i ${keepDays} dagar och syns bara för dig.`,
@@ -30,7 +31,7 @@ export function deepDiveSection(l) {
   const t=copy[l];
   return `<section class="open-summary deep-dive" id="deep-dive" aria-labelledby="deep-dive-title"><h2 id="deep-dive-title">${t.title}</h2><p class="deep-dive-intro">${t.intro}</p>`
     +`<div class="deep-dive-result" id="deep-dive-result" hidden></div>`
-    +`<div class="deep-dive-actions" id="deep-dive-actions" hidden><a class="deep-dive-start" id="deep-dive-start" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">${t.start} ↗</a><button type="button" id="deep-dive-copy">${t.copyTask}</button></div>`
+    +`<div class="deep-dive-actions" id="deep-dive-actions" hidden>${chatOpenButton(l)}<a id="deep-dive-start" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">${t.start} ↗</a><button type="button" id="deep-dive-copy">${t.copyTask}</button></div>`
     +`<p class="summary-status" id="deep-dive-status" role="status"></p>`
     +`<div class="deep-dive-task" id="deep-dive-task" hidden><p class="summary-caption" id="deep-dive-task-label">${t.taskLabel}</p><pre aria-labelledby="deep-dive-task-label" tabindex="0"></pre></div>`
     +`<p class="summary-caption deep-dive-other" id="deep-dive-other" hidden>${t.other}</p>`
@@ -160,5 +161,10 @@ export const deepDiveClient=String.raw`(() => {
   });
   document.addEventListener('visibilitychange', () => { if (polling && document.visibilityState === 'visible') poll(); });
   $('deep-dive-actions').hidden = false; $('deep-dive-other').hidden = false; $('deep-dive-device').hidden = false;
+  // The chat panel (worker/chat.js) borrows the ticket for its own deep dive and asks for the saved text when Claude is done.
+  window.dailyTrophetDeepDive = {
+    task: () => prepare().then(() => $('deep-dive-task').querySelector('pre').textContent),
+    check: async () => { const found = await fetchEntry(); if (found) { ticket = null; stopPolling(''); } return found; }
+  };
   refreshDevice(); fetchEntry();
 })();`;

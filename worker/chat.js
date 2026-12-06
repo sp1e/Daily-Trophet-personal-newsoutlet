@@ -1,0 +1,185 @@
+// The chat panel on a story page. It slides in from the right and talks to the reader's own Claude Code
+// through the local bridge (scripts/claude-bridge.mjs) on 127.0.0.1. The site itself never calls a model.
+export const bridgeAddress='http://127.0.0.1:8771';
+
+const copy={
+  sv:{open:'Fördjupa i chatten',tab:'Chatt',title:'Chatt med din Claude',close:'Stäng chatten',
+    intro:'Claude Code på den här datorn svarar, med ditt eget abonnemang. Claude får söka på webben och använda Daily Trophets verktyg, inget annat på datorn.',
+    unchecked:'Daily Trophet har inte granskat svaren. Kontrollera källorna.',
+    dive:'Fördjupa nyheten',label:'Fråga om nyheten',send:'Skicka',stop:'Avbryt',you:'Du',claude:'Claude',
+    checking:'Letar efter Claude på den här datorn…',connected:'Ansluten till Claude på den här datorn.',
+    setupTitle:'Starta bryggan till Claude',setupText:'Chatten når Claude Code genom ett litet program på din dator. Du behöver Node.js och vara inloggad i Claude Code.',
+    step1:'Hämta programmet:',download:'claude-bridge.mjs',step2:'Öppna en terminal i mappen där filen hamnade och kör:',
+    step3:'Låt terminalen stå öppen och tryck på Försök igen. Frågar webbläsaren om sidan får nå enheter i det lokala nätverket: tillåt det.',
+    retry:'Försök igen',copyCommand:'Kopiera',copied:'Kopierat',selected:'Markerad',
+    thinking:'Claude arbetar…',search:'Söker på webben…',fetch:'Läser en källa…',story:'Hämtar artikeln…',save:'Sparar fördjupningen…',other:'Använder Daily Trophet…',
+    saved:'Fördjupningen är sparad.',show:'Visa den på sidan',diveFailed:'Fördjupningen kunde inte förberedas. Försök igen om en stund.',
+    busy:'Claude arbetar redan med en annan fråga. Vänta tills den är klar.',lost:'Anslutningen till Claude bröts. Kontrollera att bryggan körs och försök igen.',
+    noClaude:'Bryggan hittar inte Claude Code. Installera Claude Code, logga in och starta bryggan igen.',restarted:'Bryggan har startats om, så samtalet börjar om. Skicka frågan igen.',
+    timeout:'Claude svarade inte inom 10 minuter. Försök igen.',failed:'Claude kunde inte svara.',stopped:'Avbrutet.'},
+  en:{open:'Deep dive in the chat',tab:'Chat',title:'Chat with your Claude',close:'Close the chat',
+    intro:'Claude Code on this computer answers, with your own subscription. Claude may search the web and use Daily Trophet’s tools, nothing else on the computer.',
+    unchecked:'Daily Trophet has not reviewed the answers. Check the sources.',
+    dive:'Deep dive on this story',label:'Ask about the story',send:'Send',stop:'Stop',you:'You',claude:'Claude',
+    checking:'Looking for Claude on this computer…',connected:'Connected to Claude on this computer.',
+    setupTitle:'Start the bridge to Claude',setupText:'The chat reaches Claude Code through a small program on your computer. You need Node.js and to be signed in to Claude Code.',
+    step1:'Download the program:',download:'claude-bridge.mjs',step2:'Open a terminal in the folder where the file landed and run:',
+    step3:'Leave the terminal open and press Try again. If the browser asks whether the page may reach devices on the local network, allow it.',
+    retry:'Try again',copyCommand:'Copy',copied:'Copied',selected:'Selected',
+    thinking:'Claude is working…',search:'Searching the web…',fetch:'Reading a source…',story:'Fetching the story…',save:'Saving the deep dive…',other:'Using Daily Trophet…',
+    saved:'The deep dive is saved.',show:'Show it on the page',diveFailed:'The deep dive could not be prepared. Try again in a moment.',
+    busy:'Claude is already working on another question. Wait until it is done.',lost:'The connection to Claude was lost. Check that the bridge is running and try again.',
+    noClaude:'The bridge cannot find Claude Code. Install Claude Code, sign in and start the bridge again.',restarted:'The bridge was restarted, so the conversation starts over. Send the question again.',
+    timeout:'Claude did not answer within 10 minutes. Try again.',failed:'Claude could not answer.',stopped:'Stopped.'}
+};
+
+// The button inside the deep-dive section. Hidden until the client runs.
+export const chatOpenButton=l=>`<button type="button" class="deep-dive-start" id="chat-open" aria-controls="chat-panel" aria-expanded="false" hidden>${copy[l].open}</button>`;
+
+// Static markup; the client shows the launcher and fills the log.
+export function chatPanel(l) {
+  const t=copy[l];
+  return `<button type="button" class="chat-tab" id="chat-tab" aria-controls="chat-panel" aria-expanded="false" hidden>${t.tab}</button>`
+    +`<aside class="chat-panel" id="chat-panel" aria-labelledby="chat-title" hidden><div class="chat-head"><h2 id="chat-title">${t.title}</h2><button type="button" class="chat-close" id="chat-close" aria-label="${t.close}">×</button></div>`
+    +`<div class="chat-body" id="chat-body"><p class="chat-intro">${t.intro} ${t.unchecked}</p>`
+    +`<div class="chat-setup" id="chat-setup" hidden><h3>${t.setupTitle}</h3><p>${t.setupText}</p><ol><li>${t.step1} <a href="/claude-bridge.mjs" download="claude-bridge.mjs">${t.download}</a></li><li>${t.step2}<div class="chat-command"><code id="chat-command">node claude-bridge.mjs</code><button type="button" id="chat-copy">${t.copyCommand}</button></div></li><li>${t.step3}</li></ol><button type="button" id="chat-retry">${t.retry}</button></div>`
+    +`<div class="chat-log" id="chat-log" role="log" aria-live="polite"></div></div>`
+    +`<p class="chat-activity" id="chat-activity" role="status"></p>`
+    +`<div class="chat-foot" id="chat-foot" hidden><button type="button" class="chat-dive" id="chat-dive">${t.dive}</button><form class="chat-form" id="chat-form"><label class="sr-only" for="chat-input">${t.label}</label><textarea id="chat-input" rows="2" maxlength="6000" placeholder="${t.label}"></textarea><button type="submit" id="chat-send">${t.send}</button><button type="button" id="chat-stop" hidden>${t.stop}</button></form></div></aside>`;
+}
+export const chatState=(l,url)=>({lang:l,url,bridge:bridgeAddress,copy:copy[l]});
+
+export const chatStyles=`
+.chat-tab{position:fixed;right:0;bottom:96px;z-index:20;min-height:46px;padding:10px 14px;border:1px solid var(--accent);border-right:0;border-radius:4px 0 0 4px;background:var(--accent);color:var(--on-accent);font-size:13px}
+.chat-panel{position:fixed;inset:0 0 0 auto;z-index:30;display:flex;flex-direction:column;width:min(440px,100vw);background:var(--surface);border-left:1px solid var(--line);box-shadow:-18px 0 40px -28px rgba(0,0,0,.45);transform:translateX(100%);transition:transform .22s cubic-bezier(.2,.7,.2,1)}
+.chat-panel.open{transform:none}
+body{transition:padding-right .22s cubic-bezier(.2,.7,.2,1)}
+@media(min-width:1100px){body.chat-open{padding-right:440px}}
+@media(prefers-reduced-motion:reduce){.chat-panel,body{transition:none}}
+.chat-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 8px 10px 18px;border-bottom:1px solid var(--line)}
+.chat-head h2{font-size:17px;line-height:1.3;margin:0;letter-spacing:-.02em}
+.chat-close{min-width:44px;min-height:44px;border:0;border-radius:4px;background:transparent;color:var(--ink);font-size:24px;line-height:1}
+.chat-close:hover{background:var(--muted)}
+.chat-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 18px 6px}
+.chat-intro{font-size:12px;line-height:1.7;color:var(--soft);margin:0 0 16px}
+.chat-setup{margin:0 0 16px;padding:14px 16px;background:var(--muted);border-radius:4px;font-size:13px;line-height:1.7}
+.chat-setup h3{font-size:15px;margin:0 0 6px;letter-spacing:-.01em}
+.chat-setup p{margin:0 0 8px}
+.chat-setup ol{margin:0 0 12px;padding-left:20px}
+.chat-setup li{margin-bottom:8px}
+.chat-setup a{color:var(--accent);text-decoration:underline}
+.chat-command{display:flex;align-items:center;gap:8px;margin-top:6px}
+.chat-command code{flex:1;min-width:0;padding:9px 10px;background:var(--surface);border-radius:4px;font-family:ui-monospace,Consolas,monospace;font-size:12px;overflow-wrap:anywhere}
+.chat-setup button,.chat-form button,.chat-dive{min-height:46px;padding:10px 16px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink);font-size:13px}
+.chat-message{margin:0 0 16px}
+.chat-who{font-size:11px;font-weight:650;color:var(--soft);margin:0 0 3px}
+.chat-text{font-size:14px;line-height:1.7;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-you .chat-text{padding:8px 12px;background:var(--muted);border-radius:4px}
+.chat-note{font-size:12px;color:var(--soft);margin:0 0 16px}
+.chat-note a{color:var(--accent);text-decoration:underline}
+.chat-activity{min-height:24px;margin:0;padding:0 18px;font-size:12px;color:var(--accent)}
+.chat-foot{padding:10px 18px 16px;border-top:1px solid var(--line)}
+.chat-dive{width:100%;margin-bottom:10px;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.chat-form{display:flex;align-items:flex-end;gap:8px}
+.chat-form textarea{flex:1;min-width:0;min-height:46px;max-height:180px;resize:vertical;padding:10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;line-height:1.5}
+.chat-form textarea::placeholder{color:var(--soft);opacity:1}
+`;
+
+// Runs on the story page after the deep-dive client, which lends it the ticket and the result (window.dailyTrophetDeepDive).
+export const chatClient=String.raw`(() => {
+  const config = JSON.parse(document.getElementById('chat-state').textContent), t = config.copy, l = config.lang, bridge = config.bridge;
+  const $ = id => document.getElementById(id);
+  const panel = $('chat-panel'), log = $('chat-log'), body = $('chat-body'), foot = $('chat-foot'), form = $('chat-form'), input = $('chat-input');
+  const setup = $('chat-setup'), activity = $('chat-activity'), send = $('chat-send'), stop = $('chat-stop'), dive = $('chat-dive');
+  const openers = [$('chat-open'), $('chat-tab')].filter(Boolean), deepDive = () => window.dailyTrophetDeepDive;
+  let session = null, running = null, opener = null, hiding = null;
+  const element = (tag, cls, content) => { const e = document.createElement(tag); if (cls) e.className = cls; if (content) e.textContent = content; return e; };
+  const toEnd = () => { body.scrollTop = body.scrollHeight; };
+  // Claude's words are shown as plain text, never parsed as HTML.
+  function message(who, text) { const item = element('div', 'chat-message chat-' + who), words = element('p', 'chat-text', text); item.append(element('p', 'chat-who', who === 'you' ? t.you : t.claude), words); log.append(item); toEnd(); return words; }
+  function note(text, link) { const p = element('p', 'chat-note', text); if (link) { const a = element('a', '', link); a.href = '#deep-dive'; p.append(' ', a); } log.append(p); toEnd(); }
+
+  async function connect() {
+    activity.textContent = t.checking;
+    let found = false;
+    try { const r = await fetch(bridge + '/health', { cache: 'no-store', signal: AbortSignal.timeout(2500) }); found = r.ok && (await r.json()).name === 'daily-trophet-bridge'; } catch (_) {}
+    setup.hidden = found; foot.hidden = !found;
+    activity.textContent = found && !log.children.length ? t.connected : '';
+    return found;
+  }
+  function busy(on) { send.hidden = on; stop.hidden = !on; dive.disabled = on; input.disabled = on; }
+  const problems = { busy: t.busy, 'claude-not-found': t.noClaude, 'unknown-session': t.restarted, timeout: t.timeout, stopped: t.stopped };
+
+  // One turn: the answer streams in as lines of JSON (start, text, tool, done).
+  async function ask(text, shown) {
+    if (running) return;
+    message('you', shown || text);
+    let answer = null; // Made when the first words arrive, so the log shows no empty answer while Claude searches.
+    running = new AbortController(); busy(true); activity.textContent = t.thinking;
+    let saving = false, done = null, problem = '';
+    try {
+      const response = await fetch(bridge + '/chat', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, lang: l, story: config.url, ...(session ? { session } : {}) }), signal: running.signal });
+      if (!response.ok) { const refused = await response.json().catch(() => ({})); throw Object.assign(Error('refused'), { code: refused.error || 'failed' }); }
+      const reader = response.body.getReader(), decoder = new TextDecoder();
+      let buffer = '';
+      for (;;) {
+        const part = await reader.read();
+        if (part.done) break;
+        buffer += decoder.decode(part.value, { stream: true });
+        let at;
+        while ((at = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, at); buffer = buffer.slice(at + 1);
+          let event; try { event = JSON.parse(line); } catch (_) { continue; }
+          if (event.type === 'text') { if (!answer) answer = message('claude', ''); answer.textContent += event.text; activity.textContent = ''; toEnd(); }
+          else if (event.type === 'tool') { activity.textContent = t[event.kind] || t.other; if (event.kind === 'save') saving = true; }
+          else if (event.type === 'done') done = event;
+        }
+      }
+      if (!done) throw Object.assign(Error('cut'), { code: 'lost' });
+      if (done.session) session = done.session;
+      if (!done.ok) throw Object.assign(Error('failed'), { code: done.error || 'failed' });
+    } catch (e) {
+      if (e.code === 'unknown-session') session = null;
+      problem = e.name === 'AbortError' ? t.stopped : problems[e.code] || (e.code === 'failed' || e.code === 'claude-failed' ? t.failed : t.lost);
+      if (!e.code && e.name !== 'AbortError') connect();
+    } finally { running = null; busy(false); activity.textContent = ''; }
+    if (problem) note(problem);
+    if (saving && deepDive() && await deepDive().check()) note(t.saved, t.show);
+    input.focus();
+  }
+
+  form.addEventListener('submit', event => { event.preventDefault(); const text = input.value.trim(); if (!text || running) return; input.value = ''; ask(text); });
+  input.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); form.requestSubmit(); } });
+  stop.addEventListener('click', () => { if (running) running.abort(); });
+  // The deep-dive task carries a one-time ticket, so the log shows a short label instead of the task itself.
+  dive.addEventListener('click', async () => {
+    if (running || !deepDive()) return;
+    let task;
+    try { task = await deepDive().task(); } catch (_) { note(t.diveFailed); return; }
+    ask(task, t.dive);
+  });
+  $('chat-retry').addEventListener('click', () => { connect().then(found => { if (found) input.focus(); }); });
+  $('chat-copy').addEventListener('click', async event => {
+    const button = event.currentTarget, code = $('chat-command');
+    let label = t.copied;
+    try { await navigator.clipboard.writeText(code.textContent); } catch (_) { const range = document.createRange(); range.selectNodeContents(code); const picked = getSelection(); picked.removeAllRanges(); picked.addRange(range); label = t.selected; }
+    button.textContent = label; setTimeout(() => { button.textContent = t.copyCommand; }, 2500);
+  });
+
+  function open(from) {
+    opener = from; clearTimeout(hiding);
+    panel.hidden = false; document.body.classList.add('chat-open'); $('chat-tab').hidden = true;
+    openers.forEach(b => b.setAttribute('aria-expanded', 'true'));
+    setTimeout(() => panel.classList.add('open'), 20);
+    connect().then(found => { (found ? input : $('chat-retry')).focus(); });
+  }
+  function close() {
+    panel.classList.remove('open'); document.body.classList.remove('chat-open'); $('chat-tab').hidden = false;
+    openers.forEach(b => b.setAttribute('aria-expanded', 'false'));
+    hiding = setTimeout(() => { panel.hidden = true; }, 260);
+    if (opener) opener.focus();
+  }
+  openers.forEach(b => { b.hidden = false; b.addEventListener('click', () => open(b)); });
+  $('chat-close').addEventListener('click', close);
+  panel.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+})();`;
