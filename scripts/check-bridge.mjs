@@ -89,6 +89,22 @@ try{
     req.on('error',fail);req.write(bytes.subarray(0,split));setTimeout(()=>req.end(bytes.subarray(split)),30);
   });
   assert.equal(calls[before].message,'Vad händer på Åland?');
+  assert.deepEqual(calls[before].images,[]);
+
+  // Pasted images: real PNG, JPEG, GIF or WebP files, at most four, and a question may be only images.
+  const png=Buffer.concat([Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]),Buffer.alloc(24)]).toString('base64');
+  const jpeg=Buffer.concat([Buffer.from([0xff,0xd8,0xff,0xe0]),Buffer.alloc(20)]).toString('base64');
+  const onlyImage=await call('/chat',{method:'POST',body:{lang:'sv',message:'',images:[{type:'image/png',data:png},{type:'image/jpeg',data:jpeg}]}});
+  assert.equal(onlyImage.status,200);
+  assert.deepEqual(calls.at(-1).images.map(b=>[b.type,b.source.media_type,b.source.data]),[['image','image/png',png],['image','image/jpeg',jpeg]]);
+  const refused=async images=>(await call('/chat',{method:'POST',body:{...good,images}})).status;
+  assert.equal(await refused([{type:'image/png',data:jpeg}]),400,'The bytes must match the type');
+  assert.equal(await refused([{type:'image/svg+xml',data:png}]),400,'SVG can carry script and is not an image Claude reads');
+  assert.equal(await refused([{type:'image/png',data:'not base64!'}]),400);
+  assert.equal(await refused(Array(limits.images+1).fill({type:'image/png',data:png})),400);
+  assert.equal(await refused([{type:'image/png',data:'A'.repeat(Math.ceil(limits.imageBytes/3)*4+4)}]),400);
+  assert.equal(await refused('png'),400);
+  assert.equal((await call('/chat',{method:'POST',body:{lang:'sv',message:' ',images:[]}})).status,400,'No text and no image is no question');
 }finally{server.close();}
 
 // Windows: an npm install gives claude.cmd, which runs without a shell only through the program it starts.
@@ -113,7 +129,7 @@ assert.throws(()=>readOrigins(['--origin'],{}));assert.throws(()=>readOrigins(['
 assert.equal(siteOrigin,defaultOrigins[0],'The panel and the bridge agree on the site');
 
 // Claude Code gets web search, web fetch and Daily Trophet's tools, and no settings, hooks or other MCP servers.
-for(const flag of ["'--tools','WebSearch','WebFetch'","'--strict-mcp-config'","'--setting-sources',''","'--allowedTools','WebSearch','WebFetch','mcp__daily-trophet'"])assert(file.includes(flag),'The bridge passes '+flag);
+for(const flag of ["'--input-format','stream-json'","'--tools','WebSearch','WebFetch'","'--strict-mcp-config'","'--setting-sources',''","'--allowedTools','WebSearch','WebFetch','mcp__daily-trophet'"])assert(file.includes(flag),'The bridge passes '+flag);
 assert(!/shell:\s*true/.test(file),'The bridge never starts Claude through a shell');
 assert(!/API_KEY|apiKey|x-api-key/i.test(file),'The bridge uses the Claude Code login, never an API key');
 
@@ -169,5 +185,8 @@ for(const lang of ['sv','en']){
 assert(!/^\s*connect\(\);/m.test(chatClient),'No bridge call on page load');
 // The panel keeps the session from the stream, follows the answer only from the bottom, and borrows the ticket without showing the task.
 assert(chatClient.includes("event.type === 'session'")&&chatClient.includes('if (follow) toEnd()'));
+// Pasted images: a paste listener, a thumbnail strip, and no image sent to a bridge from before images.
+assert(chatClient.includes("addEventListener('paste'")&&chatClient.includes('version < 2'));
+assert(bridgeSource.includes("version:2"),'The bridge says it takes images');
 assert(/task: \(\) => prepare\(false\)/.test(await (await worker.fetch(new Request('https://nyheter.sp1e.se/article?'+new URLSearchParams({url:home.stories[0].url,lang:'sv'})),{})).text()));
 console.log('Chat page checks passed');
