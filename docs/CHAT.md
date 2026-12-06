@@ -1,6 +1,6 @@
 # Chat with the reader's own Claude
 
-A story page has a chat panel that slides in from the right. It writes the deep dive and answers follow-up questions. The site never calls a model: the panel talks to a small program on the reader's computer, the bridge, which runs Claude Code (`claude -p`) with the reader's own login. No API key is involved.
+Every page has a round chat button in the lower right corner that opens a chat panel from the right; the front page sidebar also has a Connect Claude button that opens the same panel. On a story page the panel can also write the deep dive. It writes the deep dive and answers follow-up questions. The site never calls a model: the panel talks to a small program on the reader's computer, the bridge, which runs Claude Code (`claude -p`) with the reader's own login. No API key is involved.
 
 ```
 story page  ──fetch──>  bridge on 127.0.0.1:8771  ──spawn──>  claude -p  ──MCP──>  /mcp on the site
@@ -30,6 +30,9 @@ Local preview: `TROPHET_ORIGINS=http://localhost:8770,http://127.0.0.1:8770 node
 - Claude Code runs in `~/.daily-trophet-bridge`, an empty folder of its own.
 
 ## The panel
+
+No page calls the bridge until the reader opens the panel, so a browser never asks for local network access on a plain page view. The sidebar button shows the last known state from `localStorage` (`wb_bridge_v1`) and is hidden on narrow screens, where the chat button remains.
+
 
 `worker/chat.js` holds the markup, styles and client. The deep-dive button in the panel uses the same one-time ticket as the rest of the deep-dive section (`window.dailyTrophetDeepDive` in `worker/deep-dive-view.js`), so the text is saved with `save_deep_dive` and appears on the page. Answers are shown as plain text.
 

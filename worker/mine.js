@@ -1,5 +1,6 @@
 import {themeBoot,themeToggle,themeStyles,themeClient} from './theme.js';
 import styles from './styles.js';
+import {chatBlock,chatStyles} from './chat.js';
 import {esc,brandMark,languageLinks} from './view.js';
 import {keepDays} from './deep-dive.js';
 
@@ -20,13 +21,13 @@ const copy={
 
 export function minePage(l) {
   const t=copy[l],state=JSON.stringify({lang:l,copy:t}).replace(/</g,'\\u003c');
-  return `<!doctype html><html lang="${l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${t.title} — Daily Trophet</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg"><script>${themeBoot}</script><style>${styles}${themeStyles}</style></head><body class="site editorial connect-page mine-page" data-design="stillhet"><a class="skip" href="#mine">${t.title}</a>`
+  return `<!doctype html><html lang="${l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${t.title} — Daily Trophet</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg"><script>${themeBoot}</script><style>${styles}${themeStyles}${chatStyles}</style></head><body class="site editorial connect-page mine-page" data-design="stillhet"><a class="skip" href="#mine">${t.title}</a>`
     +`<header class="container masthead"><a class="brand" href="/?lang=${l}" aria-label="Daily Trophet">${brandMark}<span class="brand-name">Daily Trophet<span class="brand-period">.</span></span></a><div class="utility"><a href="/?lang=${l}#briefing">← ${t.back}</a><div class="utility-tools">${themeToggle(l)}${languageLinks(l,code=>'/mine?lang='+code)}</div></div></header><div class="container connect-nav"><nav class="article-nav"><a href="/?lang=${l}#briefing">← ${t.back}</a></nav></div>`
     +`<main class="container"><article id="mine" class="connect"><h1>${t.title}</h1><p class="lead">${esc(t.lead)}</p>`
     +`<p class="summary-status" id="mine-status" role="status"></p><ol class="mine-list" id="mine-list" hidden></ol><p class="summary-caption">${esc(t.device)}</p>`
     +`<noscript><p class="summary-status">${t.noscript}</p></noscript></article></main>`
     +`<footer><div class="container"><span class="footer-logo">Daily Trophet</span><a href="/connect?lang=${l}">${l==='sv'?'Anslut Claude eller Codex (MCP)':'Connect Claude or Codex (MCP)'}</a></div></footer>`
-    +`<script type="application/json" id="mine-state">${state}</script><script>${themeClient}</script><script>${mineClient}</script></body></html>`;
+    +`<script type="application/json" id="mine-state">${state}</script><script>${themeClient}</script><script>${mineClient}</script>${chatBlock(l,null)}</body></html>`;
 }
 
 // Lists the reader's deep dives and loads one text when the reader opens it. Stored text is only ever set as text.

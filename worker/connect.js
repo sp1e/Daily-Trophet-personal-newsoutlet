@@ -1,5 +1,6 @@
 import {themeBoot,themeToggle,themeStyles,themeClient} from './theme.js';
 import styles from './styles.js';
+import {chatBlock,chatStyles} from './chat.js';
 import {esc,brandMark,languageLinks} from './view.js';
 
 // How to add the MCP server (worker/mcp.js) to Claude, Codex and other MCP clients.
@@ -103,7 +104,7 @@ export function connectPage(l,origin) {
   const steps=(items,extras)=>`<ol class="connect-steps">${items.map(([title,text],i)=>`<li><h3>${title}</h3>${text?`<p>${text}</p>`:''}${extras[i]||''}</li>`).join('')}</ol>`;
   const panel=(id,title,body)=>`<section id="${id}" data-client="${id}"><h2>${title}</h2>${body}</section>`;
   const others=`<p class="connect-note">${t.more}</p><ul class="connect-asks">${t.ask.slice(1).map(q=>`<li><a href="${esc(askClaude(q,l))}" target="_blank" rel="noopener noreferrer">${q} ↗</a></li>`).join('')}</ul>`;
-  return `<!doctype html><html lang="${l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${t.title} — Daily Trophet</title><meta name="description" content="${esc(t.description)}"><link rel="icon" href="/favicon.svg"><script>${themeBoot}</script><style>${styles}${themeStyles}</style></head><body class="site editorial connect-page" data-design="stillhet"><a class="skip" href="#connect">${t.heading}</a>`
+  return `<!doctype html><html lang="${l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${t.title} — Daily Trophet</title><meta name="description" content="${esc(t.description)}"><link rel="icon" href="/favicon.svg"><script>${themeBoot}</script><style>${styles}${themeStyles}${chatStyles}</style></head><body class="site editorial connect-page" data-design="stillhet"><a class="skip" href="#connect">${t.heading}</a>`
     +`<header class="container masthead"><a class="brand" href="/?lang=${l}" aria-label="Daily Trophet">${brandMark}<span class="brand-name">Daily Trophet<span class="brand-period">.</span></span></a><div class="utility"><a href="/?lang=${l}#briefing">← ${t.back}</a><div class="utility-tools">${themeToggle(l)}${languageLinks(l,code=>'/connect?lang='+code)}</div></div></header><div class="container connect-nav"><nav class="article-nav"><a href="/?lang=${l}#briefing">← ${t.back}</a></nav></div>`
     +`<main class="container"><article id="connect" class="connect"><h1>${t.heading}</h1><p class="lead">${t.lead}</p>`
     +`<div class="connect-pick" data-pick role="group" aria-labelledby="connect-pick-label" hidden><p class="connect-note" id="connect-pick-label">${t.pick}</p><div class="connect-pick-buttons">${Object.entries(t.clients).map(([id,[name,where]])=>`<button type="button" data-show="${id}" aria-pressed="false"><b>${name}</b><span>${where}</span></button>`).join('')}</div></div>`
@@ -115,5 +116,5 @@ export function connectPage(l,origin) {
     +`<details class="connect-more"><summary>${t.toolsTitle}</summary><dl class="mcp-tools">${t.tools.map(([name,text])=>`<dt><code>${name}</code></dt><dd>${text}</dd>`).join('')}</dl></details>`
     +`<details class="connect-more"><summary>${t.promptsTitle}</summary><p>${t.prompts}</p><dl class="mcp-tools">${t.promptList.map(([name,text])=>`<dt><code>/mcp__daily-trophet__${name}</code></dt><dd>${text}</dd>`).join('')}</dl></details>`
     +`<section><h2>${t.noteTitle}</h2>${list(t.notes)}</section></article></main>`
-    +`<footer><div class="container"><span class="footer-logo">Daily Trophet</span></div></footer><script>${themeClient}</script><script>${connectClient}</script></body></html>`;
+    +`<footer><div class="container"><span class="footer-logo">Daily Trophet</span></div></footer><script>${themeClient}</script><script>${connectClient}</script>${chatBlock(l,null)}</body></html>`;
 }
