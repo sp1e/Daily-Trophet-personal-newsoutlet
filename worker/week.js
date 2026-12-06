@@ -1,5 +1,6 @@
 import {themeBoot,themeToggle,themeStyles,themeClient} from './theme.js';
 import styles from './styles.js';
+import {chatBlock,chatStyles} from './chat.js';
 import {esc,brandMark,languageLinks,categories,category,topicIds} from './view.js';
 import {archiveDays,stockholmDay,searchArchive} from './archive.js';
 
@@ -34,8 +35,8 @@ export function weekPage(rows,current,l,query='',topic=null) {
   const summary=rows&&rows.length?(q?t.hits(found.length,esc(q)):t.count(found.length,new Set(found.map(r=>r.source)).size)):'';
   const form=`<form class="filters week-search" role="search" method="get" action="/week"><input type="hidden" name="lang" value="${l}"><label for="week-q">${t.search}</label><input id="week-q" name="q" type="search" maxlength="100" value="${esc(query)}" placeholder="${t.placeholder}"><label for="week-topic">${t.topic}</label><select id="week-topic" name="topic"><option value="">${t.all}</option>${categories.map(c=>`<option value="${topicIds[c]}"${c===topic?' selected':''}>${esc(category(c,l))}</option>`).join('')}</select><button type="submit">${t.button}</button></form>`;
   const self=code=>'/week?'+new URLSearchParams({lang:code,...(q?{q}:{}),...(topic?{topic:String(topicIds[topic])}:{})});
-  return `<!doctype html><html lang="${l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${t.title} — Daily Trophet</title><meta name="description" content="${esc(t.lead)}"><link rel="icon" href="/favicon.svg"><script>${themeBoot}</script><style>${styles}${themeStyles}</style></head><body class="site editorial connect-page week-page" data-design="stillhet"><a class="skip" href="#week">${t.title}</a>`
+  return `<!doctype html><html lang="${l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${t.title} — Daily Trophet</title><meta name="description" content="${esc(t.lead)}"><link rel="icon" href="/favicon.svg"><script>${themeBoot}</script><style>${styles}${themeStyles}${chatStyles}</style></head><body class="site editorial connect-page week-page" data-design="stillhet"><a class="skip" href="#week">${t.title}</a>`
     +`<header class="container masthead"><a class="brand" href="/?lang=${l}" aria-label="Daily Trophet">${brandMark}<span class="brand-name">Daily Trophet<span class="brand-period">.</span></span></a><div class="utility"><a href="/?lang=${l}#briefing">← ${t.back}</a><div class="utility-tools">${themeToggle(l)}${languageLinks(l,self)}</div></div></header><div class="container connect-nav"><nav class="article-nav"><a href="/?lang=${l}#briefing">← ${t.back}</a></nav></div>`
     +`<main class="container"><article id="week" class="connect week"><h1>${t.title}</h1><p class="lead">${t.lead}</p>${form}<p class="week-count" role="status">${summary}</p>${list}</article></main>`
-    +`<footer><div class="container"><span class="footer-logo">Daily Trophet</span><a href="/connect?lang=${l}">${l==='sv'?'Anslut Claude eller Codex (MCP)':'Connect Claude or Codex (MCP)'}</a></div></footer><script>${themeClient}</script></body></html>`;
+    +`<footer><div class="container"><span class="footer-logo">Daily Trophet</span><a href="/connect?lang=${l}">${l==='sv'?'Anslut Claude eller Codex (MCP)':'Connect Claude or Codex (MCP)'}</a></div></footer><script>${themeClient}</script>${chatBlock(l,null)}</body></html>`;
 }

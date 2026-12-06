@@ -114,3 +114,18 @@ console.log('Bridge checks passed');
   assert.equal(target.textContent,'BBC (www.bbc.co.uk)');
 }
 console.log('Chat link checks passed');
+
+// The chat symbol is on every page; the front page also has the Connect Claude button in its sidebar.
+for(const lang of ['sv','en']){
+  for(const path of ['/','/week','/mine','/connect']){
+    const html=await (await worker.fetch(new Request(`https://nyheter.sp1e.se${path}?lang=${lang}`),{})).text();
+    for(const id of ['chat-tab','chat-panel','chat-state'])assert.equal(html.split(`id="${id}"`).length,2,`${lang} ${path}: one #${id}`);
+    const state=JSON.parse(html.match(/<script type="application\/json" id="chat-state">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(state.url,null,`${path} has no story`);assert.equal(state.lang,lang);
+    assert.equal(html.includes('id="chat-connect"'),path==='/',`${lang} ${path}: Connect Claude only in the front page sidebar`);
+    assert(html.includes('aria-label="'+(lang==='sv'?'Öppna chatten med Claude':'Open the chat with Claude')+'"'));
+  }
+}
+// A page view never calls the bridge: only opening the chat does.
+assert(!/^\s*connect\(\);/m.test(chatClient),'No bridge call on page load');
+console.log('Chat page checks passed');

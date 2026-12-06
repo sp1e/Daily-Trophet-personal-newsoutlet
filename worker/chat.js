@@ -3,7 +3,7 @@
 export const bridgeAddress='http://127.0.0.1:8771';
 
 const copy={
-  sv:{open:'Fördjupa i chatten',tab:'Chatt',title:'Chatt med din Claude',close:'Stäng chatten',
+  sv:{open:'Fördjupa i chatten',tab:'Öppna chatten med Claude',connect:'Koppla Claude',linked:'Claude är kopplad',mcp:'Vill du hellre använda Claude.ai eller Codex?',mcpLink:'Anslut via MCP',title:'Chatt med din Claude',close:'Stäng chatten',
     intro:'Claude Code på den här datorn svarar, med ditt eget abonnemang. Claude får söka på webben och använda Daily Trophets verktyg, inget annat på datorn.',
     unchecked:'Daily Trophet har inte granskat svaren. Kontrollera källorna.',
     dive:'Fördjupa nyheten',label:'Fråga om nyheten',send:'Skicka',stop:'Avbryt',you:'Du',claude:'Claude',
@@ -17,7 +17,7 @@ const copy={
     busy:'Claude arbetar redan med en annan fråga. Vänta tills den är klar.',lost:'Anslutningen till Claude bröts. Kontrollera att bryggan körs och försök igen.',
     noClaude:'Bryggan hittar inte Claude Code. Installera Claude Code, logga in och starta bryggan igen.',restarted:'Bryggan har startats om, så samtalet börjar om. Skicka frågan igen.',
     timeout:'Claude svarade inte inom 10 minuter. Försök igen.',failed:'Claude kunde inte svara.',stopped:'Avbrutet.'},
-  en:{open:'Deep dive in the chat',tab:'Chat',title:'Chat with your Claude',close:'Close the chat',
+  en:{open:'Deep dive in the chat',tab:'Open the chat with Claude',connect:'Connect Claude',linked:'Claude is connected',mcp:'Rather use Claude.ai or Codex?',mcpLink:'Connect over MCP',title:'Chat with your Claude',close:'Close the chat',
     intro:'Claude Code on this computer answers, with your own subscription. Claude may search the web and use Daily Trophet’s tools, nothing else on the computer.',
     unchecked:'Daily Trophet has not reviewed the answers. Check the sources.',
     dive:'Deep dive on this story',label:'Ask about the story',send:'Send',stop:'Stop',you:'You',claude:'Claude',
@@ -36,21 +36,37 @@ const copy={
 // The button inside the deep-dive section. Hidden until the client runs.
 export const chatOpenButton=l=>`<button type="button" class="deep-dive-start" id="chat-open" aria-controls="chat-panel" aria-expanded="false" hidden>${copy[l].open}</button>`;
 
-// Static markup; the client shows the launcher and fills the log.
+const chatIcon='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-11.1 6.6L4 20l1-4.4A7.5 7.5 0 1 1 20 12.5Z"/><path d="M9 11h6M9 14h4"/></svg>';
+
+// The sidebar button on the front page: opens the panel, which shows the setup steps or that Claude is connected.
+export const chatConnectButton=l=>`<button type="button" class="chat-connect" id="chat-connect" aria-controls="chat-panel" aria-expanded="false" hidden><span class="chat-connect-dot" aria-hidden="true"></span><span class="chat-connect-label" data-connect="${copy[l].connect}" data-linked="${copy[l].linked}">${copy[l].connect}</span></button>`;
+
+// Static markup; the client shows the launchers and fills the log.
 export function chatPanel(l) {
   const t=copy[l];
-  return `<button type="button" class="chat-tab" id="chat-tab" aria-controls="chat-panel" aria-expanded="false" hidden>${t.tab}</button>`
+  return `<button type="button" class="chat-tab" id="chat-tab" aria-controls="chat-panel" aria-expanded="false" aria-label="${t.tab}" title="${t.tab}" hidden>${chatIcon}</button>`
     +`<aside class="chat-panel" id="chat-panel" aria-labelledby="chat-title" hidden><div class="chat-head"><h2 id="chat-title">${t.title}</h2><button type="button" class="chat-close" id="chat-close" aria-label="${t.close}">×</button></div>`
     +`<div class="chat-body" id="chat-body"><p class="chat-intro">${t.intro} ${t.unchecked}</p>`
-    +`<div class="chat-setup" id="chat-setup" hidden><h3>${t.setupTitle}</h3><p>${t.setupText}</p><ol><li>${t.step1} <a href="/claude-bridge.mjs" download="claude-bridge.mjs">${t.download}</a></li><li>${t.step2}<div class="chat-command"><code id="chat-command">node claude-bridge.mjs</code><button type="button" id="chat-copy">${t.copyCommand}</button></div></li><li>${t.step3}</li></ol><button type="button" id="chat-retry">${t.retry}</button></div>`
+    +`<div class="chat-setup" id="chat-setup" hidden><h3>${t.setupTitle}</h3><p>${t.setupText}</p><ol><li>${t.step1} <a href="/claude-bridge.mjs" download="claude-bridge.mjs">${t.download}</a></li><li>${t.step2}<div class="chat-command"><code id="chat-command">node claude-bridge.mjs</code><button type="button" id="chat-copy">${t.copyCommand}</button></div></li><li>${t.step3}</li></ol><button type="button" id="chat-retry">${t.retry}</button><p class="chat-mcp">${t.mcp} <a href="/connect?lang=${l}">${t.mcpLink}</a></p></div>`
     +`<div class="chat-log" id="chat-log" role="log" aria-live="polite"></div></div>`
     +`<p class="chat-activity" id="chat-activity" role="status"></p>`
     +`<div class="chat-foot" id="chat-foot" hidden><button type="button" class="chat-dive" id="chat-dive">${t.dive}</button><form class="chat-form" id="chat-form"><label class="sr-only" for="chat-input">${t.label}</label><textarea id="chat-input" rows="2" maxlength="6000" placeholder="${t.label}"></textarea><button type="submit" id="chat-send">${t.send}</button><button type="button" id="chat-stop" hidden>${t.stop}</button></form></div></aside>`;
 }
-export const chatState=(l,url)=>({lang:l,url,bridge:bridgeAddress,copy:copy[l]});
+export const chatState=(l,url)=>({lang:l,url:url||null,bridge:bridgeAddress,copy:copy[l]});
+const safeJSON=value=>JSON.stringify(value).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
+// Everything a page needs for the chat. On a story page it goes after the deep-dive client; url is null elsewhere.
+export const chatBlock=(l,url)=>chatPanel(l)+`<script type="application/json" id="chat-state">${safeJSON(chatState(l,url))}</script><script>${chatClient}</script>`;
 
 export const chatStyles=`
-.chat-tab{position:fixed;right:0;bottom:96px;z-index:20;min-height:46px;padding:10px 14px;border:1px solid var(--accent);border-right:0;border-radius:4px 0 0 4px;background:var(--accent);color:var(--on-accent);font-size:13px}
+.chat-tab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:20;display:grid;place-items:center;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);box-shadow:0 10px 24px -12px rgba(0,0,0,.55)}
+.chat-tab:hover{filter:brightness(1.12)}
+body.chat-open .chat-tab{display:none}
+.chat-connect{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0 0 14px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink);font-size:13px;text-align:left}
+.chat-connect:hover{background:var(--muted)}
+.chat-connect-dot{flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--soft)}
+.chat-connect.linked .chat-connect-dot{background:var(--accent);border-color:var(--accent)}
+@media(max-width:700px){.chat-connect{display:none}}
+.chat-mcp{margin:12px 0 0;font-size:12px;color:var(--soft)}
 .chat-panel{position:fixed;inset:0 0 0 auto;z-index:30;display:flex;flex-direction:column;width:min(440px,100vw);background:var(--surface);border-left:1px solid var(--line);box-shadow:-18px 0 40px -28px rgba(0,0,0,.45);transform:translateX(100%);transition:transform .22s cubic-bezier(.2,.7,.2,1)}
 .chat-panel.open{transform:none}
 body{transition:padding-right .22s cubic-bezier(.2,.7,.2,1)}
@@ -85,7 +101,7 @@ body{transition:padding-right .22s cubic-bezier(.2,.7,.2,1)}
 .chat-form textarea::placeholder{color:var(--soft);opacity:1}
 `;
 
-// Runs on the story page after the deep-dive client, which lends it the ticket and the result (window.dailyTrophetDeepDive).
+// Runs on every page; on a story page after the deep-dive client, which lends it the ticket and the result (window.dailyTrophetDeepDive).
 // Claude's answer as text nodes and links, never HTML. Markdown links [label](https://…) and bare https addresses
 // become links; a Markdown link also shows its host, so a label cannot pass one site off as another.
 export const chatLinks=String.raw`function fillAnswer(target, text) {
@@ -111,7 +127,7 @@ export const chatClient=String.raw`(() => {
   const $ = id => document.getElementById(id);
   const panel = $('chat-panel'), log = $('chat-log'), body = $('chat-body'), foot = $('chat-foot'), form = $('chat-form'), input = $('chat-input');
   const setup = $('chat-setup'), activity = $('chat-activity'), send = $('chat-send'), stop = $('chat-stop'), dive = $('chat-dive');
-  const openers = [$('chat-open'), $('chat-tab')].filter(Boolean), deepDive = () => window.dailyTrophetDeepDive;
+  const openers = [$('chat-open'), $('chat-tab'), $('chat-connect')].filter(Boolean), deepDive = () => window.dailyTrophetDeepDive;
   let session = null, running = null, opener = null, hiding = null;
   const element = (tag, cls, content) => { const e = document.createElement(tag); if (cls) e.className = cls; if (content) e.textContent = content; return e; };
   const toEnd = () => { body.scrollTop = body.scrollHeight; };
@@ -123,10 +139,16 @@ export const chatClient=String.raw`(() => {
     activity.textContent = t.checking;
     let found = false;
     try { const r = await fetch(bridge + '/health', { cache: 'no-store', signal: AbortSignal.timeout(2500) }); found = r.ok && (await r.json()).name === 'daily-trophet-bridge'; } catch (_) {}
-    setup.hidden = found; foot.hidden = !found;
+    setup.hidden = found; foot.hidden = !found; remember(found);
     activity.textContent = found && !log.children.length ? t.connected : '';
     return found;
   }
+  // The sidebar button shows the last known state. Nothing calls 127.0.0.1 before the reader opens the chat,
+  // so a browser never asks for local network access on a plain page view.
+  const connectButton = $('chat-connect');
+  function mark(found) { if (!connectButton) return; const label = connectButton.querySelector('.chat-connect-label'); connectButton.classList.toggle('linked', found); label.textContent = found ? label.dataset.linked : label.dataset.connect; }
+  function remember(found) { try { localStorage.setItem('wb_bridge_v1', found ? '1' : '0'); } catch (_) {} mark(found); }
+  try { mark(localStorage.getItem('wb_bridge_v1') === '1'); } catch (_) {}
   function busy(on) { send.hidden = on; stop.hidden = !on; dive.disabled = on; input.disabled = on; }
   const problems = { busy: t.busy, 'claude-not-found': t.noClaude, 'unknown-session': t.restarted, timeout: t.timeout, stopped: t.stopped };
 
@@ -138,7 +160,7 @@ export const chatClient=String.raw`(() => {
     running = new AbortController(); busy(true); activity.textContent = t.thinking;
     let saving = false, done = null, problem = '';
     try {
-      const response = await fetch(bridge + '/chat', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, lang: l, story: config.url, ...(session ? { session } : {}) }), signal: running.signal });
+      const response = await fetch(bridge + '/chat', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, lang: l, ...(config.url ? { story: config.url } : {}), ...(session ? { session } : {}) }), signal: running.signal });
       if (!response.ok) { const refused = await response.json().catch(() => ({})); throw Object.assign(Error('refused'), { code: refused.error || 'failed' }); }
       const reader = response.body.getReader(), decoder = new TextDecoder();
       let buffer = '';
@@ -188,17 +210,18 @@ export const chatClient=String.raw`(() => {
 
   function open(from) {
     opener = from; clearTimeout(hiding);
-    panel.hidden = false; document.body.classList.add('chat-open'); $('chat-tab').hidden = true;
+    panel.hidden = false; document.body.classList.add('chat-open');
     openers.forEach(b => b.setAttribute('aria-expanded', 'true'));
     setTimeout(() => panel.classList.add('open'), 20);
     connect().then(found => { (found ? input : $('chat-retry')).focus(); });
   }
   function close() {
-    panel.classList.remove('open'); document.body.classList.remove('chat-open'); $('chat-tab').hidden = false;
+    panel.classList.remove('open'); document.body.classList.remove('chat-open');
     openers.forEach(b => b.setAttribute('aria-expanded', 'false'));
     hiding = setTimeout(() => { panel.hidden = true; }, 260);
     if (opener) opener.focus();
   }
+  dive.hidden = !config.url || !deepDive();
   openers.forEach(b => { b.hidden = false; b.addEventListener('click', () => open(b)); });
   $('chat-close').addEventListener('click', close);
   panel.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
