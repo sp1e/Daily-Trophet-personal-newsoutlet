@@ -19,7 +19,10 @@ const copy={
     busy:'Claude arbetar redan med en annan fråga. Vänta tills den är klar.',lost:'Anslutningen till Claude bröts. Kontrollera att bryggan körs och försök igen.',
     noClaude:'Bryggan hittar inte Claude Code. Installera Claude Code, logga in och starta bryggan igen.',restarted:'Bryggan har startats om, så samtalet börjar om. Skicka frågan igen.',
     timeout:'Claude svarade inte inom 10 minuter. Försök igen.',failed:'Claude kunde inte svara.',stopped:'Avbrutet.',
-    login:'Claude Code är inte inloggat. Kör claude i en terminal, logga in och försök igen.',said:'Claude Code svarade:'},
+    login:'Claude Code är inte inloggat. Kör claude i en terminal, logga in och försök igen.',said:'Claude Code svarade:',
+    hint:'Fråga om nyheten eller klistra in en bild (Ctrl+V)',image:'Inklistrad bild',removeImage:'Ta bort bilden',tooMany:'Högst fyra bilder per fråga.',
+    imageFailed:'Bilden kunde inte läsas. Prova en skärmbild i PNG eller JPEG.',imageRefused:'Bryggan tog inte emot bilden. Använd PNG, JPEG, GIF eller WebP.',
+    tooLarge:'Frågan är för stor. Ta bort en bild och försök igen.',oldBridge:'Din brygga är en äldre version som inte tar emot bilder. Hämta claude-bridge.mjs igen och starta om den.'},
   en:{open:'Deep dive in the chat',tab:'Open the chat with Claude',connect:'Connect Claude',linked:'Claude is connected',mcp:'Rather use Claude.ai or Codex?',mcpLink:'Connect over MCP',title:'Chat with your Claude',close:'Close the chat',
     intro:'Claude Code on this computer answers, with your own subscription. Claude may search the web and use Daily Trophet’s tools, nothing else on the computer.',
     unchecked:'Daily Trophet has not reviewed the answers. Check the sources.',
@@ -34,7 +37,10 @@ const copy={
     busy:'Claude is already working on another question. Wait until it is done.',lost:'The connection to Claude was lost. Check that the bridge is running and try again.',
     noClaude:'The bridge cannot find Claude Code. Install Claude Code, sign in and start the bridge again.',restarted:'The bridge was restarted, so the conversation starts over. Send the question again.',
     timeout:'Claude did not answer within 10 minutes. Try again.',failed:'Claude could not answer.',stopped:'Stopped.',
-    login:'Claude Code is not signed in. Run claude in a terminal, sign in and try again.',said:'Claude Code said:'}
+    login:'Claude Code is not signed in. Run claude in a terminal, sign in and try again.',said:'Claude Code said:',
+    hint:'Ask about the story or paste an image (Ctrl+V)',image:'Pasted image',removeImage:'Remove the image',tooMany:'At most four images per question.',
+    imageFailed:'The image could not be read. Try a screenshot in PNG or JPEG.',imageRefused:'The bridge did not accept the image. Use PNG, JPEG, GIF or WebP.',
+    tooLarge:'The question is too large. Remove an image and try again.',oldBridge:'Your bridge is an older version that does not take images. Download claude-bridge.mjs again and restart it.'}
 };
 
 // The button inside the deep-dive section. Hidden until the client runs.
@@ -54,7 +60,7 @@ export function chatPanel(l) {
     +`<div class="chat-setup" id="chat-setup" hidden><h3>${t.setupTitle}</h3><p>${t.setupText}</p><ol><li>${t.step1} <a href="/claude-bridge.mjs" download="claude-bridge.mjs">${t.download}</a></li><li>${t.step2}<div class="chat-command"><code id="chat-command">node claude-bridge.mjs</code><button type="button" id="chat-copy">${t.copyCommand}</button></div></li><li>${t.step3}</li></ol><button type="button" id="chat-retry">${t.retry}</button><p class="chat-mcp">${t.mcp} <a href="/connect?lang=${l}">${t.mcpLink}</a></p></div>`
     +`<div class="chat-log" id="chat-log" role="log" aria-live="polite"></div></div>`
     +`<p class="chat-activity" id="chat-activity" role="status"></p>`
-    +`<div class="chat-foot" id="chat-foot" hidden><button type="button" class="chat-dive" id="chat-dive">${t.dive}</button><form class="chat-form" id="chat-form"><label class="sr-only" for="chat-input">${t.label}</label><textarea id="chat-input" rows="2" maxlength="6000" placeholder="${t.label}"></textarea><button type="submit" id="chat-send">${t.send}</button><button type="button" id="chat-stop" hidden>${t.stop}</button></form></div></aside>`;
+    +`<div class="chat-foot" id="chat-foot" hidden><button type="button" class="chat-dive" id="chat-dive">${t.dive}</button><ul class="chat-images" id="chat-images" aria-label="${t.image}" hidden></ul><form class="chat-form" id="chat-form"><label class="sr-only" for="chat-input">${t.label}</label><textarea id="chat-input" rows="2" maxlength="6000" placeholder="${t.hint}"></textarea><button type="submit" id="chat-send">${t.send}</button><button type="button" id="chat-stop" hidden>${t.stop}</button></form></div></aside>`;
 }
 export const chatState=(l,url)=>({lang:l,url:url||null,bridge:bridgeAddress,site:siteOrigin,copy:copy[l]});
 const safeJSON=value=>JSON.stringify(value).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
@@ -100,6 +106,12 @@ body{transition:padding-right .22s cubic-bezier(.2,.7,.2,1)}
 .chat-activity{min-height:24px;margin:0;padding:0 18px;font-size:12px;color:var(--accent)}
 .chat-foot{padding:10px 18px 16px;border-top:1px solid var(--line)}
 .chat-dive{width:100%;margin-bottom:10px;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.chat-images{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;padding:0;list-style:none}
+.chat-images li{position:relative}
+.chat-images img,.chat-shots img{display:block;width:72px;height:72px;object-fit:cover;border:1px solid var(--line);border-radius:4px;background:var(--muted)}
+.chat-images button{position:absolute;top:-8px;right:-8px;display:grid;place-items:center;width:26px;height:26px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);font-size:16px;line-height:1}
+.chat-shots{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.chat-shots img{width:auto;max-width:100%;height:auto;max-height:160px;object-fit:contain}
 .chat-form{display:flex;align-items:flex-end;gap:8px}
 .chat-form textarea{flex:1;min-width:0;min-height:46px;max-height:180px;resize:vertical;padding:10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;line-height:1.5}
 .chat-form textarea::placeholder{color:var(--soft);opacity:1}
@@ -132,13 +144,48 @@ export const chatClient=String.raw`(() => {
   const panel = $('chat-panel'), log = $('chat-log'), body = $('chat-body'), foot = $('chat-foot'), form = $('chat-form'), input = $('chat-input');
   const setup = $('chat-setup'), activity = $('chat-activity'), send = $('chat-send'), stop = $('chat-stop'), dive = $('chat-dive');
   const openers = [$('chat-open'), $('chat-tab'), $('chat-connect')].filter(Boolean), deepDive = () => window.dailyTrophetDeepDive;
-  let session = null, running = null, opener = null, hiding = null, showing = null;
+  let session = null, running = null, opener = null, hiding = null, showing = null, version = 0, pictures = [];
+  const strip = $('chat-images');
   const element = (tag, cls, content) => { const e = document.createElement(tag); if (cls) e.className = cls; if (content) e.textContent = content; return e; };
   const toEnd = () => { body.scrollTop = body.scrollHeight; };
   // While an answer streams in, the log follows it only if the reader has not scrolled up to read.
   const atEnd = () => body.scrollHeight - body.scrollTop - body.clientHeight < 48;
   // Claude's words are shown as plain text, never parsed as HTML.
-  function message(who, text, follow) { const item = element('div', 'chat-message chat-' + who), words = element('p', 'chat-text', text); item.append(element('p', 'chat-who', who === 'you' ? t.you : t.claude), words); log.append(item); if (follow !== false) toEnd(); return words; }
+  function message(who, text, follow, pics) {
+    const item = element('div', 'chat-message chat-' + who), words = element('p', 'chat-text', text);
+    item.append(element('p', 'chat-who', who === 'you' ? t.you : t.claude), words);
+    if (pics && pics.length) { words.hidden = !text; const shots = element('div', 'chat-shots'); pics.forEach(p => { const img = element('img'); img.src = p.url; img.alt = t.image; shots.append(img); }); item.append(shots); }
+    log.append(item); if (follow !== false) toEnd(); return words;
+  }
+
+  // Pasted images (Ctrl+V): drawn again at most 1568 px on the long side, the size Claude reads without scaling,
+  // and sent as PNG, or as JPEG when the PNG is large. Shown as thumbnails until the question is sent.
+  function drawStrip() {
+    strip.replaceChildren(...pictures.map((picture, at) => {
+      const item = element('li'), img = element('img'), remove = element('button', '', '×');
+      img.src = picture.url; img.alt = t.image;
+      remove.type = 'button'; remove.setAttribute('aria-label', t.removeImage);
+      remove.addEventListener('click', () => { pictures = pictures.filter((_, i) => i !== at); drawStrip(); input.focus(); });
+      item.append(img, remove); return item;
+    }));
+    strip.hidden = !pictures.length;
+  }
+  const blobOf = (canvas, type, quality) => new Promise(done => canvas.toBlob(done, type, quality));
+  const dataUrl = blob => new Promise((done, fail) => { const reader = new FileReader(); reader.onload = () => done(reader.result); reader.onerror = () => fail(reader.error); reader.readAsDataURL(blob); });
+  async function addImage(file) {
+    if (pictures.length >= 4) { note(t.tooMany); return; }
+    try {
+      const bitmap = await createImageBitmap(file), scale = Math.min(1, 1568 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas'), context = canvas.getContext('2d');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale)); canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
+      let blob = await blobOf(canvas, 'image/png');
+      if (!blob || blob.size > 1500000) { context.globalCompositeOperation = 'destination-over'; context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height); blob = await blobOf(canvas, 'image/jpeg', 0.9); }
+      if (!blob) throw Error('the browser could not encode the image');
+      const url = await dataUrl(blob);
+      pictures.push({ type: blob.type, data: url.slice(url.indexOf(',') + 1), url }); drawStrip();
+    } catch (e) { console.warn('Daily Trophet chat: could not read the pasted image', e.message); note(t.imageFailed); }
+  }
   // The bridge only allows the published site unless it was started with --origin, so elsewhere the command says so.
   if (location.origin !== config.site) $('chat-command').textContent += ' --origin ' + location.origin;
   function note(text, link) { const p = element('p', 'chat-note', text); if (link) { const a = element('a', '', link); a.href = '#deep-dive'; p.append(' ', a); } log.append(p); toEnd(); }
@@ -146,7 +193,7 @@ export const chatClient=String.raw`(() => {
   async function connect() {
     activity.textContent = t.checking;
     let found = false;
-    try { const r = await fetch(bridge + '/health', { cache: 'no-store', signal: AbortSignal.timeout(2500) }); found = r.ok && (await r.json()).name === 'daily-trophet-bridge'; } catch (e) { console.info('Daily Trophet chat: no bridge answered at ' + bridge, e.message); }
+    try { const r = await fetch(bridge + '/health', { cache: 'no-store', signal: AbortSignal.timeout(2500) }); const info = r.ok ? await r.json() : {}; found = info.name === 'daily-trophet-bridge'; version = Number(info.version) || 1; } catch (e) { console.info('Daily Trophet chat: no bridge answered at ' + bridge, e.message); }
     setup.hidden = found; foot.hidden = !found; remember(found);
     activity.textContent = found && !log.children.length ? t.connected : '';
     return found;
@@ -158,17 +205,17 @@ export const chatClient=String.raw`(() => {
   function remember(found) { try { localStorage.setItem('wb_bridge_v1', found ? '1' : '0'); } catch (e) { console.warn('Daily Trophet chat: could not store the bridge state', e.message); } mark(found); }
   try { mark(localStorage.getItem('wb_bridge_v1') === '1'); } catch (e) { console.warn('Daily Trophet chat: could not read the bridge state', e.message); }
   function busy(on) { send.hidden = on; stop.hidden = !on; dive.disabled = on; input.disabled = on; }
-  const problems = { busy: t.busy, 'claude-not-found': t.noClaude, 'unknown-session': t.restarted, timeout: t.timeout, stopped: t.stopped };
+  const problems = { busy: t.busy, 'claude-not-found': t.noClaude, 'unknown-session': t.restarted, timeout: t.timeout, stopped: t.stopped, 'too-large': t.tooLarge, image: t.imageRefused };
 
-  // One turn: the answer streams in as lines of JSON (start, text, tool, done).
-  async function ask(text, shown) {
+  // One turn: the answer streams in as lines of JSON (start, session, text, tool, done).
+  async function ask(text, shown, pics = []) {
     if (running) return;
-    message('you', shown || text);
+    message('you', shown || text, true, pics);
     let answer = null, written = ''; // Made when the first words arrive, so the log shows no empty answer while Claude searches.
     running = new AbortController(); busy(true); activity.textContent = t.thinking;
     let saving = false, done = null, problem = '';
     try {
-      const response = await fetch(bridge + '/chat', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, lang: l, ...(config.url ? { story: config.url } : {}), ...(session ? { session } : {}) }), signal: running.signal });
+      const response = await fetch(bridge + '/chat', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, lang: l, ...(config.url ? { story: config.url } : {}), ...(session ? { session } : {}), ...(pics.length ? { images: pics.map(p => ({ type: p.type, data: p.data })) } : {}) }), signal: running.signal });
       if (!response.ok) { const refused = await response.json().catch(() => ({})); throw Object.assign(Error('refused'), { code: refused.error || 'failed' }); }
       const reader = response.body.getReader(), decoder = new TextDecoder();
       let buffer = '';
@@ -201,7 +248,21 @@ export const chatClient=String.raw`(() => {
     input.focus();
   }
 
-  form.addEventListener('submit', event => { event.preventDefault(); const text = input.value.trim(); if (!text || running) return; input.value = ''; ask(text); });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const text = input.value.trim(), pics = pictures;
+    if ((!text && !pics.length) || running) return;
+    // A bridge from before images would drop them, so the reader is asked to update it first and keeps the images.
+    if (pics.length && version < 2) { note(t.oldBridge); return; }
+    input.value = ''; pictures = []; drawStrip(); ask(text, '', pics);
+  });
+  input.addEventListener('paste', async event => {
+    const files = [...(event.clipboardData ? event.clipboardData.items : [])].filter(item => item.kind === 'file' && item.type.startsWith('image/')).map(item => item.getAsFile()).filter(Boolean);
+    if (!files.length) return;
+    // A screenshot carries no text; a copy from a web page may carry both, and the text is pasted as usual.
+    if (!event.clipboardData.types.includes('text/plain')) event.preventDefault();
+    for (const file of files) await addImage(file);
+  });
   input.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); form.requestSubmit(); } });
   stop.addEventListener('click', () => { if (running) running.abort(); });
   // The deep-dive task carries a one-time ticket, so the log shows a short label instead of the task itself.

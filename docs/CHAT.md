@@ -32,12 +32,15 @@ On Windows the bridge looks for `claude.exe` on `PATH` first. An npm install of 
 - A conversation continues only with a session id the running bridge handed out, never another Claude Code session on the computer.
 - The stream tells the panel the session id as soon as Claude Code names it, so a turn the reader stops can still be continued.
 - One question at a time, messages up to 6,000 characters, 10 minutes per turn.
+- Up to four pasted images per question: PNG, JPEG, GIF or WebP, at most 3.75 MB each. The bridge checks that the bytes match the type. The question goes to Claude Code as one stream-json user message (`--input-format stream-json`), so the images travel with the text.
 - Claude Code runs in `~/.daily-trophet-bridge`, an empty folder of its own.
 
 ## The panel
 
 No page calls the bridge until the reader opens the panel, so a browser never asks for local network access on a plain page view. The sidebar button shows the last known state from `localStorage` (`wb_bridge_v1`) and is hidden on narrow screens, where the chat button remains.
 
+
+The reader can paste images, such as screenshots, into the question box with Ctrl+V. The panel draws each image again at most 1568 px on the long side and sends it as PNG, or as JPEG when the PNG is larger than 1.5 MB. Thumbnails show until the question is sent. `/health` reports `version: 2`; an older bridge drops images, so the panel asks the reader to download and restart it before it sends any.
 
 `worker/chat.js` holds the markup, styles and client. The deep-dive button in the panel uses the same one-time ticket as the rest of the deep-dive section (`window.dailyTrophetDeepDive` in `worker/deep-dive-view.js`), so the text is saved with `save_deep_dive` and appears on the page. Answers are shown as plain text.
 
