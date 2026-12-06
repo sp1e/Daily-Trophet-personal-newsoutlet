@@ -90,3 +90,27 @@ for(const lang of ['sv','en']){
   assert(html.indexOf('dailyTrophetDeepDive = {')<html.lastIndexOf("getElementById('chat-state')"),'The chat client runs after the deep-dive client');
 }
 console.log('Bridge checks passed');
+
+// Links in an answer: Markdown links and bare https addresses become links, nothing else becomes markup.
+{
+  const {parseHTML}=await import('linkedom');
+  const {chatLinks}=await import('../worker/chat.js');
+  const {document}=parseHTML('<p id="a"></p>');
+  const fill=new Function('document',chatLinks+';return fillAnswer;')(document),target=document.getElementById('a');
+  const links=text=>{fill(target,text);return {text:target.textContent,links:[...target.querySelectorAll('a')].map(a=>[a.getAttribute('href'),a.textContent,a.getAttribute('rel'),a.getAttribute('target')])};};
+  let r=links('Se [BBC News](https://www.bbc.co.uk/news/x?a=1&b=2) och https://example.org/sida.');
+  assert.deepEqual(r.links,[['https://www.bbc.co.uk/news/x?a=1&b=2','BBC News (www.bbc.co.uk)','noopener noreferrer','_blank'],['https://example.org/sida','https://example.org/sida','noopener noreferrer','_blank']]);
+  assert.equal(r.text,'Se BBC News (www.bbc.co.uk) och https://example.org/sida.','A full stop after an address stays outside the link');
+  // A label cannot hide its target, and only https becomes a link.
+  r=links('[Riksbanken](https://evil.example/) [x](javascript:alert(1)) http://plain.example <b>fet</b>');
+  assert.deepEqual(r.links.map(l=>l[1]),['Riksbanken (evil.example)']);
+  assert(r.text.includes('[x](javascript:alert(1))')&&r.text.includes('<b>fet</b>'),'Everything else stays text');
+  assert.equal(target.querySelectorAll('b').length,0);
+  r=links('https://user:pw@example.org/ ingen länk');
+  assert.equal(r.links.length,0,'An address with a user name stays text');
+  // The answer is drawn again as it streams in, so a half-written link turns into a link when it is complete.
+  links('[BBC](https://www.bb');
+  assert.deepEqual(links('[BBC](https://www.bbc.co.uk/)').links.map(l=>l[1]),['BBC (www.bbc.co.uk)']);
+  assert.equal(target.textContent,'BBC (www.bbc.co.uk)');
+}
+console.log('Chat link checks passed');
