@@ -1,3 +1,4 @@
+import {readBounded} from './editorial-feeds.js';
 // Search metadata is a discovery aid, never evidence for a generated summary.
 const publishers={
   'bbc.com':'BBC News','bbc.co.uk':'BBC News','nytimes.com':'The New York Times',
@@ -127,8 +128,8 @@ export async function compare(story,data,env,refresh=false) {
       const u=new URL('https://www.bing.com/news/search');u.search=new URLSearchParams({q:plan.query+' '+story.date.slice(0,4),format:'rss',setmkt:market,count:'50'});
       const r=await fetch(u,{signal:AbortSignal.timeout(9000),headers:{'Accept':'application/rss+xml, application/xml','User-Agent':'DailyTrophet-NewsReader/1.0'}});
       if(!r.ok)throw Error('Search unavailable');
-      const declared=Number(r.headers.get('content-length')||0);if(declared>350000)throw Error('Feed too large');
-      const xml=await r.text();if(xml.length>350000)throw Error('Feed too large');return parseFeed(xml).filter(item=>matchesEvent(story,item));
+      const declared=Number(r.headers.get('content-length')||0);if(declared>350000){await r.body?.cancel();throw Error('Feed too large');}
+      const xml=await readBounded(r,350000);return parseFeed(xml).filter(item=>matchesEvent(story,item));
     }));
     const hits=feeds.flatMap(r=>r.status==='fulfilled'?r.value:[]);
     const failed=feeds.filter(r=>r.status==='rejected').length;

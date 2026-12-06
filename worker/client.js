@@ -4,6 +4,8 @@ import {lookClient} from './look.js';
 const readClient = String.raw`(() => {
   const state = JSON.parse(document.getElementById('brief-state').textContent);
   const key = 'wb_read_v1';
+  // Stories drawn on this page stay readable after a newer edition replaces state.stories.
+  const rendered = new Set(state.stories.map(s => s.url));
   let read = {};
   function load() {
     try {
@@ -27,7 +29,7 @@ const readClient = String.raw`(() => {
     const link = event.target.closest('a[data-read-story]');
     if (!link) return;
     const url = link.dataset.readStory;
-    if (!state.stories.some(s => s.url === url)) return;
+    if (!rendered.has(url) && !state.stories.some(s => s.url === url)) return;
     load(); // Merge receipts from other tabs before writing.
     read[url] = Date.now();
     const entries = Object.entries(read).filter(([url,time]) => typeof time === 'number').sort((a,b) => b[1]-a[1]).slice(0,5000);

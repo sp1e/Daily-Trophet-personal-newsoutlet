@@ -130,4 +130,17 @@ try {
   assert.equal((await handleRequest(new Request('https://example.com/api/comparison-requests'),env)).status,403);
   assert.equal((await handleRequest(new Request('https://example.com/api/editorial/refresh',{method:'POST'}),env)).status,403);
 } finally {globalThis.fetch=savedFetch;}
+// One unbroken excerpt cannot push a summary past the 2,500-character limit and sink the edition.
+assert.ok(excerpt('x'.repeat(3000)).length<=2500);
+// The public status shows counts, never error messages; without storage it answers 503.
+data.set('editorial/status.json',{value:JSON.stringify({mode:'rss',status:'failed',attemptedAt:'2026-10-25T11:00:00Z',reason:'internal https://10.0.0.1/secret',feedErrors:[{error:'x'}],pageImages:{attempted:2,found:1,errors:[{error:'y'}]}}),etag:'s'});
+const publicStatus=await (await handleRequest(new Request('https://example.com/api/editorial/status'),env)).text();
+assert.ok(!publicStatus.includes('10.0.0.1')&&!publicStatus.includes('"error"'));
+assert.deepEqual(JSON.parse(publicStatus).pageImages,{attempted:2,found:1,errors:1});
+assert.equal((await handleRequest(new Request('https://example.com/api/editorial/status'),{})).status,503);
+// A refresh that loses the race for current.json leaves previous.json alone.
+const before=data.get('briefing/previous.json').value;
+const racing={...env,BUCKET:{...env.BUCKET,async put(key,value,options={}){if(key==='briefing/current.json')return null;return env.BUCKET.put(key,value,options);}}};
+assert.equal((await refreshFeeds(racing,fetcher,now+7200000)).reason,'concurrent-update');
+assert.equal(data.get('briefing/previous.json').value,before);
 console.log('RSS checks passed: feed isolation, sanitization, freshness and topic windows, image hosts, bounded article-page pictures, DST schedule, backups, failure retention, idempotency, and local authenticated request queue.');

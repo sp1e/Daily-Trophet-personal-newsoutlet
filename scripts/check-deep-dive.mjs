@@ -5,6 +5,7 @@ import {checkDeepDive,deepDiveStore,limits} from '../worker/deep-dive.js';
 import {deepDiveClient} from '../worker/deep-dive-view.js';
 import {mineClient} from '../worker/mine.js';
 import {stockholmDay} from '../worker/archive.js';
+import {hash} from '../worker/comparison.js';
 
 // Reader deep dives: tickets, the MCP save tool, reading back with the reader key, expiry and the page.
 const memory=new Map();
@@ -192,4 +193,15 @@ const archivedDay=`briefing/archive/${stockholmDay(Date.now())}.json`,dayFile=me
 memory.delete(archivedDay);
 assert.equal(JSON.parse((await save({...good,ticket:ticket7,url:gone.url,title:'Late dive'})).content[0].text).saved,true,'The ticket binds the url');
 memory.set(archivedDay,dayFile);
+// A ticket claimed by one save cannot be used by a second save that read it before the delete.
+const ticket8='dt_'+'q'.repeat(22);
+assert.equal((await register(keyA,{ticket:ticket8,url:story.url,lang:'sv'})).status,201);
+const ticket8Key='deepdives/tickets/'+await hash(ticket8);
+memory.set(ticket8Key,JSON.stringify({...JSON.parse(memory.get(ticket8Key)),used:true}));
+assert.match((await deepDiveStore(bucket).save(ticket8,story.url,checkDeepDive(good,story.url).entry)).error,/already used/);
+// The scheduled sweep deletes unused tickets after 2 hours and deep dives after 7 days, and nothing younger.
+const stamp=clock;
+assert.equal((await deepDiveStore(bucket,()=>stamp).sweep()).deleted,0);
+const swept=await deepDiveStore(bucket,()=>stamp+8*86400000).sweep();
+assert(swept.deleted>0&&![...memory.keys()].some(k=>k.startsWith('deepdives/')),'Expired tickets and deep dives are deleted');
 console.log('Deep dive checks passed');

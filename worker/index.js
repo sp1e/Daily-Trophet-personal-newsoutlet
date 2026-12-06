@@ -70,8 +70,9 @@ export default { async fetch(request,env) {
       if(!await canWrite(request,env))return Response.json({error:'Forbidden'},{status:403});
       if(!env.BUCKET)return Response.json({error:'Storage unavailable'},{status:503});
       if(Number(request.headers.get('content-length')||0)>500000)return Response.json({error:'Payload too large'},{status:413});
-      const raw=await request.text();
-      if(new TextEncoder().encode(raw).byteLength>500000)return Response.json({error:'Payload too large'},{status:413});
+      // Read in bounded chunks: a body without content-length stops at the limit instead of filling memory first.
+      const raw=await smallBody(request,500000);
+      if(raw===null)return Response.json({error:'Payload too large'},{status:413});
       let data;try{data=JSON.parse(raw)}catch{return Response.json({error:'Invalid JSON'},{status:400})}
       if(!valid(data))return Response.json({error:'Invalid briefing'},{status:400});
       const previous=await env.BUCKET.get('briefing/current.json');
