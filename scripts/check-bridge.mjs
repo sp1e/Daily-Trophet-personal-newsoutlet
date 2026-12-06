@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import worker from '../worker/index.js';
-import {createBridge,limits} from './claude-bridge.mjs';
+import {createBridge,limits,findClaude,readOrigins,defaultOrigins} from './claude-bridge.mjs';
 import bridgeSource from '../worker/bridge-source.js';
-import {chatClient,bridgeAddress} from '../worker/chat.js';
+import {chatClient,bridgeAddress,siteOrigin} from '../worker/chat.js';
 
 // The copy the site serves is the bridge itself.
 const file=(await readFile(new URL('./claude-bridge.mjs',import.meta.url),'utf8')).replace(/\r\n/g,'\n');
@@ -16,8 +16,8 @@ assert.equal((await worker.fetch(new Request('https://nyheter.sp1e.se/claude-bri
 
 // A bridge with a stand-in for Claude Code.
 const site='https://nyheter.sp1e.se',session='11111111-2222-4333-8444-555555555555';
-let calls=[],hold=null;
-const run=async turn=>{calls.push(turn);turn.send({type:'tool',kind:'story'});turn.send({type:'text',text:'Hej'});if(hold)await hold;return {ok:true,session};};
+let calls=[],hold=null,script=null;
+const run=async turn=>{calls.push(turn);if(script)return script(turn);turn.send({type:'tool',kind:'story'});turn.send({type:'text',text:'Hej'});if(hold)await hold;return {ok:true,session};};
 const server=http.createServer((req,res)=>handle(req,res));
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const port=server.address().port,base=`http://127.0.0.1:${port}`,handle=createBridge({port,origins:[site],run,cwd:'.'});
@@ -71,7 +71,46 @@ try{
   release();hold=null;
   assert.equal((await slow).status,200);
   assert.equal(JSON.parse((await call('/health')).text).busy,false);
+
+  // The conversation is known as soon as Claude names it, so a turn that ends early can still be continued.
+  const early='22222222-3333-4444-8555-666666666666',forged='33333333-4444-4555-8666-777777777777';
+  script=turn=>{turn.send({type:'session',session:early});turn.send({type:'session',session:'not-a-uuid'});throw Error('stopped early');};
+  const cut=await call('/chat',{method:'POST',body:good});
+  assert.deepEqual(events(cut.text),[{type:'start'},{type:'session',session:early},{type:'done',ok:false,error:'claude-failed'}]);
+  script=null;
+  assert.equal((await call('/chat',{method:'POST',body:{...good,session:early}})).status,200);
+  assert.equal((await call('/chat',{method:'POST',body:{...good,session:forged}})).status,409);
+
+  // A character split between two chunks of the request stays whole.
+  const bytes=Buffer.from(JSON.stringify({...good,message:'Vad händer på Åland?'})),split=bytes.indexOf(Buffer.from('å'))+1;
+  const before=calls.length;
+  await new Promise((done,fail)=>{
+    const req=http.request(base+'/chat',{method:'POST',headers:{host:`127.0.0.1:${port}`,origin:site,'content-type':'application/json'}},res=>{res.resume();res.on('end',done);});
+    req.on('error',fail);req.write(bytes.subarray(0,split));setTimeout(()=>req.end(bytes.subarray(split)),30);
+  });
+  assert.equal(calls[before].message,'Vad händer på Åland?');
 }finally{server.close();}
+
+// Windows: an npm install gives claude.cmd, which runs without a shell only through the program it starts.
+{
+  const files=new Map([['C:\\npm\\claude.cmd','@ECHO off\r\nIF EXIST "%dp0%\\node.exe" (\r\n  SET "_prog=%dp0%\\node.exe"\r\n)\r\n"%_prog%"  "%dp0%\\node_modules\\@anthropic-ai\\claude-code\\cli.js" %*\r\n'],['C:\\npm\\node_modules\\@anthropic-ai\\claude-code\\cli.js','']]);
+  const env=path=>({platform:'win32',path,node:'C:\\node\\node.exe',exists:f=>files.has(f),read:f=>files.get(f)});
+  assert.deepEqual(findClaude('claude',{platform:'linux'}),{command:'claude',prefix:[]});
+  assert.deepEqual(findClaude('claude',env('C:\\none;C:\\npm')),{command:'C:\\node\\node.exe',prefix:['C:\\npm\\node_modules\\@anthropic-ai\\claude-code\\cli.js']});
+  files.set('C:\\local\\claude.exe','');
+  assert.deepEqual(findClaude('claude',env('C:\\local;C:\\npm')),{command:'C:\\local\\claude.exe',prefix:[]},'claude.exe comes first');
+  files.set('C:\\bin\\claude.cmd','"%dp0%\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe" %*');files.set('C:\\bin\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe','');
+  assert.deepEqual(findClaude('claude',env('C:\\bin')),{command:'C:\\bin\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe',prefix:[]});
+  assert.deepEqual(findClaude('claude',env('C:\\none')),{command:'claude',prefix:[]},'Nothing found: the plain name, and the bridge reports claude-not-found');
+  assert.deepEqual(findClaude('C:\\npm\\claude.cmd',env('')),{command:'C:\\node\\node.exe',prefix:['C:\\npm\\node_modules\\@anthropic-ai\\claude-code\\cli.js']},'CLAUDE_BIN may name the shim');
+}
+
+// Pages the bridge allows: the site, TROPHET_ORIGINS instead of it, and --origin on top.
+assert.deepEqual(readOrigins([],{}),[...defaultOrigins]);
+assert.deepEqual(readOrigins(['--origin','http://localhost:8770/'],{}),[...defaultOrigins,'http://localhost:8770']);
+assert.deepEqual(readOrigins([],{TROPHET_ORIGINS:'http://127.0.0.1:8770, https://a.example'}),['http://127.0.0.1:8770','https://a.example']);
+assert.throws(()=>readOrigins(['--origin'],{}));assert.throws(()=>readOrigins(['--origin','file:///x'],{}));assert.throws(()=>readOrigins(['--origin','nonsense'],{}));
+assert.equal(siteOrigin,defaultOrigins[0],'The panel and the bridge agree on the site');
 
 // Claude Code gets web search, web fetch and Daily Trophet's tools, and no settings, hooks or other MCP servers.
 for(const flag of ["'--tools','WebSearch','WebFetch'","'--strict-mcp-config'","'--setting-sources',''","'--allowedTools','WebSearch','WebFetch','mcp__daily-trophet'"])assert(file.includes(flag),'The bridge passes '+flag);
@@ -128,4 +167,7 @@ for(const lang of ['sv','en']){
 }
 // A page view never calls the bridge: only opening the chat does.
 assert(!/^\s*connect\(\);/m.test(chatClient),'No bridge call on page load');
+// The panel keeps the session from the stream, follows the answer only from the bottom, and borrows the ticket without showing the task.
+assert(chatClient.includes("event.type === 'session'")&&chatClient.includes('if (follow) toEnd()'));
+assert(/task: \(\) => prepare\(false\)/.test(await (await worker.fetch(new Request('https://nyheter.sp1e.se/article?'+new URLSearchParams({url:home.stories[0].url,lang:'sv'})),{})).text()));
 console.log('Chat page checks passed');

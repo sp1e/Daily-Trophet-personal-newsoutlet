@@ -1,6 +1,8 @@
 // The chat panel on a story page. It slides in from the right and talks to the reader's own Claude Code
 // through the local bridge (scripts/claude-bridge.mjs) on 127.0.0.1. The site itself never calls a model.
 export const bridgeAddress='http://127.0.0.1:8771';
+// The page the bridge allows without --origin (defaultOrigins in scripts/claude-bridge.mjs).
+export const siteOrigin='https://nyheter.sp1e.se';
 
 const copy={
   sv:{open:'Fördjupa i chatten',tab:'Öppna chatten med Claude',connect:'Koppla Claude',linked:'Claude är kopplad',mcp:'Vill du hellre använda Claude.ai eller Codex?',mcpLink:'Anslut via MCP',title:'Chatt med din Claude',close:'Stäng chatten',
@@ -16,7 +18,8 @@ const copy={
     saved:'Fördjupningen är sparad.',show:'Visa den på sidan',diveFailed:'Fördjupningen kunde inte förberedas. Försök igen om en stund.',
     busy:'Claude arbetar redan med en annan fråga. Vänta tills den är klar.',lost:'Anslutningen till Claude bröts. Kontrollera att bryggan körs och försök igen.',
     noClaude:'Bryggan hittar inte Claude Code. Installera Claude Code, logga in och starta bryggan igen.',restarted:'Bryggan har startats om, så samtalet börjar om. Skicka frågan igen.',
-    timeout:'Claude svarade inte inom 10 minuter. Försök igen.',failed:'Claude kunde inte svara.',stopped:'Avbrutet.'},
+    timeout:'Claude svarade inte inom 10 minuter. Försök igen.',failed:'Claude kunde inte svara.',stopped:'Avbrutet.',
+    login:'Claude Code är inte inloggat. Kör claude i en terminal, logga in och försök igen.',said:'Claude Code svarade:'},
   en:{open:'Deep dive in the chat',tab:'Open the chat with Claude',connect:'Connect Claude',linked:'Claude is connected',mcp:'Rather use Claude.ai or Codex?',mcpLink:'Connect over MCP',title:'Chat with your Claude',close:'Close the chat',
     intro:'Claude Code on this computer answers, with your own subscription. Claude may search the web and use Daily Trophet’s tools, nothing else on the computer.',
     unchecked:'Daily Trophet has not reviewed the answers. Check the sources.',
@@ -30,7 +33,8 @@ const copy={
     saved:'The deep dive is saved.',show:'Show it on the page',diveFailed:'The deep dive could not be prepared. Try again in a moment.',
     busy:'Claude is already working on another question. Wait until it is done.',lost:'The connection to Claude was lost. Check that the bridge is running and try again.',
     noClaude:'The bridge cannot find Claude Code. Install Claude Code, sign in and start the bridge again.',restarted:'The bridge was restarted, so the conversation starts over. Send the question again.',
-    timeout:'Claude did not answer within 10 minutes. Try again.',failed:'Claude could not answer.',stopped:'Stopped.'}
+    timeout:'Claude did not answer within 10 minutes. Try again.',failed:'Claude could not answer.',stopped:'Stopped.',
+    login:'Claude Code is not signed in. Run claude in a terminal, sign in and try again.',said:'Claude Code said:'}
 };
 
 // The button inside the deep-dive section. Hidden until the client runs.
@@ -52,7 +56,7 @@ export function chatPanel(l) {
     +`<p class="chat-activity" id="chat-activity" role="status"></p>`
     +`<div class="chat-foot" id="chat-foot" hidden><button type="button" class="chat-dive" id="chat-dive">${t.dive}</button><form class="chat-form" id="chat-form"><label class="sr-only" for="chat-input">${t.label}</label><textarea id="chat-input" rows="2" maxlength="6000" placeholder="${t.label}"></textarea><button type="submit" id="chat-send">${t.send}</button><button type="button" id="chat-stop" hidden>${t.stop}</button></form></div></aside>`;
 }
-export const chatState=(l,url)=>({lang:l,url:url||null,bridge:bridgeAddress,copy:copy[l]});
+export const chatState=(l,url)=>({lang:l,url:url||null,bridge:bridgeAddress,site:siteOrigin,copy:copy[l]});
 const safeJSON=value=>JSON.stringify(value).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
 // Everything a page needs for the chat. On a story page it goes after the deep-dive client; url is null elsewhere.
 export const chatBlock=(l,url)=>chatPanel(l)+`<script type="application/json" id="chat-state">${safeJSON(chatState(l,url))}</script><script>${chatClient}</script>`;
@@ -128,17 +132,21 @@ export const chatClient=String.raw`(() => {
   const panel = $('chat-panel'), log = $('chat-log'), body = $('chat-body'), foot = $('chat-foot'), form = $('chat-form'), input = $('chat-input');
   const setup = $('chat-setup'), activity = $('chat-activity'), send = $('chat-send'), stop = $('chat-stop'), dive = $('chat-dive');
   const openers = [$('chat-open'), $('chat-tab'), $('chat-connect')].filter(Boolean), deepDive = () => window.dailyTrophetDeepDive;
-  let session = null, running = null, opener = null, hiding = null;
+  let session = null, running = null, opener = null, hiding = null, showing = null;
   const element = (tag, cls, content) => { const e = document.createElement(tag); if (cls) e.className = cls; if (content) e.textContent = content; return e; };
   const toEnd = () => { body.scrollTop = body.scrollHeight; };
+  // While an answer streams in, the log follows it only if the reader has not scrolled up to read.
+  const atEnd = () => body.scrollHeight - body.scrollTop - body.clientHeight < 48;
   // Claude's words are shown as plain text, never parsed as HTML.
-  function message(who, text) { const item = element('div', 'chat-message chat-' + who), words = element('p', 'chat-text', text); item.append(element('p', 'chat-who', who === 'you' ? t.you : t.claude), words); log.append(item); toEnd(); return words; }
+  function message(who, text, follow) { const item = element('div', 'chat-message chat-' + who), words = element('p', 'chat-text', text); item.append(element('p', 'chat-who', who === 'you' ? t.you : t.claude), words); log.append(item); if (follow !== false) toEnd(); return words; }
+  // The bridge only allows the published site unless it was started with --origin, so elsewhere the command says so.
+  if (location.origin !== config.site) $('chat-command').textContent += ' --origin ' + location.origin;
   function note(text, link) { const p = element('p', 'chat-note', text); if (link) { const a = element('a', '', link); a.href = '#deep-dive'; p.append(' ', a); } log.append(p); toEnd(); }
 
   async function connect() {
     activity.textContent = t.checking;
     let found = false;
-    try { const r = await fetch(bridge + '/health', { cache: 'no-store', signal: AbortSignal.timeout(2500) }); found = r.ok && (await r.json()).name === 'daily-trophet-bridge'; } catch (_) {}
+    try { const r = await fetch(bridge + '/health', { cache: 'no-store', signal: AbortSignal.timeout(2500) }); found = r.ok && (await r.json()).name === 'daily-trophet-bridge'; } catch (e) { console.info('Daily Trophet chat: no bridge answered at ' + bridge, e.message); }
     setup.hidden = found; foot.hidden = !found; remember(found);
     activity.textContent = found && !log.children.length ? t.connected : '';
     return found;
@@ -147,8 +155,8 @@ export const chatClient=String.raw`(() => {
   // so a browser never asks for local network access on a plain page view.
   const connectButton = $('chat-connect');
   function mark(found) { if (!connectButton) return; const label = connectButton.querySelector('.chat-connect-label'); connectButton.classList.toggle('linked', found); label.textContent = found ? label.dataset.linked : label.dataset.connect; }
-  function remember(found) { try { localStorage.setItem('wb_bridge_v1', found ? '1' : '0'); } catch (_) {} mark(found); }
-  try { mark(localStorage.getItem('wb_bridge_v1') === '1'); } catch (_) {}
+  function remember(found) { try { localStorage.setItem('wb_bridge_v1', found ? '1' : '0'); } catch (e) { console.warn('Daily Trophet chat: could not store the bridge state', e.message); } mark(found); }
+  try { mark(localStorage.getItem('wb_bridge_v1') === '1'); } catch (e) { console.warn('Daily Trophet chat: could not read the bridge state', e.message); }
   function busy(on) { send.hidden = on; stop.hidden = !on; dive.disabled = on; input.disabled = on; }
   const problems = { busy: t.busy, 'claude-not-found': t.noClaude, 'unknown-session': t.restarted, timeout: t.timeout, stopped: t.stopped };
 
@@ -172,17 +180,20 @@ export const chatClient=String.raw`(() => {
         while ((at = buffer.indexOf('\n')) >= 0) {
           const line = buffer.slice(0, at); buffer = buffer.slice(at + 1);
           let event; try { event = JSON.parse(line); } catch (_) { continue; }
-          if (event.type === 'text') { if (!answer) answer = message('claude', ''); written += event.text; fillAnswer(answer, written); activity.textContent = ''; toEnd(); }
+          if (event.type === 'text') { const follow = atEnd(); if (!answer) answer = message('claude', '', false); written += event.text; fillAnswer(answer, written); activity.textContent = ''; if (follow) toEnd(); }
+          else if (event.type === 'session') session = event.session;
           else if (event.type === 'tool') { activity.textContent = t[event.kind] || t.other; if (event.kind === 'save') saving = true; }
           else if (event.type === 'done') done = event;
         }
       }
       if (!done) throw Object.assign(Error('cut'), { code: 'lost' });
       if (done.session) session = done.session;
-      if (!done.ok) throw Object.assign(Error('failed'), { code: done.error || 'failed' });
+      if (!done.ok) throw Object.assign(Error('failed'), { code: done.error || 'failed', detail: typeof done.detail === 'string' ? done.detail : '' });
     } catch (e) {
       if (e.code === 'unknown-session') session = null;
       problem = e.name === 'AbortError' ? t.stopped : problems[e.code] || (e.code === 'failed' || e.code === 'claude-failed' ? t.failed : t.lost);
+      // Claude Code's own error, shown as text: a lapsed login gets the step that fixes it.
+      if (e.detail && problem === t.failed && !/^exit -?\d+$/.test(e.detail)) problem = /\/login|log ?in|sign ?in|api key|authenticat|unauthori[sz]ed/i.test(e.detail) ? t.login : t.failed + ' ' + t.said + ' ' + e.detail;
       if (!e.code && e.name !== 'AbortError') connect();
     } finally { running = null; busy(false); activity.textContent = ''; }
     if (problem) note(problem);
@@ -209,14 +220,14 @@ export const chatClient=String.raw`(() => {
   });
 
   function open(from) {
-    opener = from; clearTimeout(hiding);
+    opener = from; clearTimeout(hiding); clearTimeout(showing);
     panel.hidden = false; document.body.classList.add('chat-open');
     openers.forEach(b => b.setAttribute('aria-expanded', 'true'));
-    setTimeout(() => panel.classList.add('open'), 20);
+    showing = setTimeout(() => panel.classList.add('open'), 20);
     connect().then(found => { (found ? input : $('chat-retry')).focus(); });
   }
   function close() {
-    panel.classList.remove('open'); document.body.classList.remove('chat-open');
+    clearTimeout(showing); panel.classList.remove('open'); document.body.classList.remove('chat-open');
     openers.forEach(b => b.setAttribute('aria-expanded', 'false'));
     hiding = setTimeout(() => { panel.hidden = true; }, 260);
     if (opener) opener.focus();

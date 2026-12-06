@@ -19,13 +19,18 @@ A reader starts it with `node claude-bridge.mjs` and leaves the terminal open. I
 | `TROPHET_MODEL` | `sonnet` | Model alias passed to Claude Code. |
 | `CLAUDE_BIN` | `claude` | Path to Claude Code. |
 
-Local preview: `TROPHET_ORIGINS=http://localhost:8770,http://127.0.0.1:8770 node scripts/claude-bridge.mjs` next to `node scripts/preview.mjs`.
+`--origin <address>` on the command line adds a page to the allowed list; it can be repeated. Off the published site the panel's setup steps show the command with `--origin` for the page the reader is on.
+
+Local preview: `node scripts/claude-bridge.mjs --origin http://localhost:8770` next to `node scripts/preview.mjs`.
+
+On Windows the bridge looks for `claude.exe` on `PATH` first. An npm install of Claude Code only gives `claude.cmd`, which Node cannot start without a shell, so the bridge reads the shim and runs the program it points to (`cli.js` with the running Node, or a `claude.exe`). It never starts Claude through a shell.
 
 ## What the bridge allows
 
 - Requests only from the listed origins, and only under the host name `127.0.0.1:8771` or `localhost:8771`. Other web pages and DNS rebinding get 403.
 - Claude Code gets `WebSearch`, `WebFetch` and the Daily Trophet MCP server of the page that asked. It gets no shell, no file tools, no user settings, hooks or other MCP servers (`--tools`, `--strict-mcp-config`, `--setting-sources ""`).
 - A conversation continues only with a session id the running bridge handed out, never another Claude Code session on the computer.
+- The stream tells the panel the session id as soon as Claude Code names it, so a turn the reader stops can still be continued.
 - One question at a time, messages up to 6,000 characters, 10 minutes per turn.
 - Claude Code runs in `~/.daily-trophet-bridge`, an empty folder of its own.
 

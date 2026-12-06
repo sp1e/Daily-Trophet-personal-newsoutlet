@@ -117,7 +117,8 @@ export const deepDiveClient=String.raw`(() => {
   function waitForEntry() { deadline = Date.now() + 20 * 60000; status.textContent = t.waiting; if (!polling) polling = setInterval(poll, 15000); }
 
   // One ticket per page view. It is made at once, so the link opens synchronously; the site learns it in the background.
-  function prepare() {
+  // show is false when the chat borrows the ticket: the task then goes to Claude, not into the box on the page.
+  function prepare(show = true) {
     const key = readerKey();
     if (!ticket) {
       ticket = 'dt_' + random(16);
@@ -126,7 +127,7 @@ export const deepDiveClient=String.raw`(() => {
       $('deep-dive-task').querySelector('pre').textContent = task;
       registered = api('POST', '/api/deep-dive/ticket', key, { ticket, url: config.url, lang: l }).then(r => { if (!r.ok) throw Error(r.status); }).catch(() => { ticket = null; status.textContent = t.failed; throw Error('ticket'); });
     }
-    $('deep-dive-task').hidden = false;
+    if (show) $('deep-dive-task').hidden = false;
     refreshDevice();
     return registered;
   }
@@ -163,7 +164,7 @@ export const deepDiveClient=String.raw`(() => {
   $('deep-dive-actions').hidden = false; $('deep-dive-other').hidden = false; $('deep-dive-device').hidden = false;
   // The chat panel (worker/chat.js) borrows the ticket for its own deep dive and asks for the saved text when Claude is done.
   window.dailyTrophetDeepDive = {
-    task: () => prepare().then(() => $('deep-dive-task').querySelector('pre').textContent),
+    task: () => prepare(false).then(() => $('deep-dive-task').querySelector('pre').textContent),
     check: async () => { const found = await fetchEntry(); if (found) { ticket = null; stopPolling(''); } return found; }
   };
   refreshDevice(); fetchEntry();
