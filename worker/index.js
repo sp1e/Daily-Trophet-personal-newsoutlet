@@ -5,6 +5,7 @@ import {compare,planFor,validCoverage,hash} from './comparison.js';
 import {articlePage,archivePage} from './article.js';
 import {mcp,clientKey} from './mcp.js';
 import {deepDiveRoute,deepDiveStore} from './deep-dive.js';
+import bridgeSource from './bridge-source.js';
 import {connectPage} from './connect.js';
 import {minePage} from './mine.js';
 import {readArchive,recordEdition} from './archive.js';
@@ -87,6 +88,11 @@ export default { async fetch(request,env) {
     // The MCP endpoint gets the rate limiter, one narrow save function for reader deep dives and a read of the archive, never the bucket or the write token.
     if(path==='/mcp')return await mcp(request,{MCP_LIMITER:env.MCP_LIMITER},{load:()=>current(env),read:limit=>smallBody(request,limit),origin:publicOrigin(new URL(request.url)),...(env.BUCKET?{saveDeepDive:(ticket,url,entry)=>deepDiveStore(env.BUCKET).save(ticket,url,entry),readArchive:days=>readArchive(env.BUCKET,days)}:{})});
     if(path==='/api/deep-dive'||path==='/api/deep-dive/ticket'||path==='/api/deep-dive/list')return await deepDiveRoute(request,env,{load:()=>current(env),read:limit=>smallBody(request,limit),archive:()=>readArchive(env.BUCKET),ipKey:clientKey(request.headers.get('cf-connecting-ip')||'unknown')});
+    // The local bridge the chat panel talks to (scripts/claude-bridge.mjs), offered as a file the reader runs with Node.
+    if(path==='/claude-bridge.mjs'){
+      if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed',{status:405});
+      return new Response(request.method==='HEAD'?null:bridgeSource,{headers:{'content-type':'text/javascript; charset=utf-8','content-disposition':'attachment; filename="claude-bridge.mjs"','cache-control':'no-store','x-content-type-options':'nosniff'}});
+    }
     if(path==='/connect'||path==='/mine'){
       if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed',{status:405});
       const headers={'content-type':'text/html; charset=utf-8','content-language':lang,'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','vary':'Cookie'};

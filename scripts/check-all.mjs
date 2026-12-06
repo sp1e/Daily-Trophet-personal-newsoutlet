@@ -10,6 +10,7 @@ const checks = [
   ['scripts/check-cloudflare.mjs'],
   ['scripts/check-mcp.mjs'],
   ['scripts/check-deep-dive.mjs'],
+  ['scripts/check-bridge.mjs'],
   ['scripts/check-archive.mjs'],
   ['scripts/check-languages.mjs'],
   ['scripts/check-topics.mjs'],
