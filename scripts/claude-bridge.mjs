@@ -2,12 +2,12 @@
 // Daily Trophet's local bridge. The chat panel on a story page talks to this program on 127.0.0.1, and it
 // runs Claude Code (claude -p) on this computer with the reader's own login. No API key is involved.
 // Claude gets web search, web fetch and Daily Trophet's MCP tools, nothing else: no shell, no files.
-// Run: node claude-bridge.mjs      Settings: TROPHET_PORT, TROPHET_ORIGINS, TROPHET_MODEL, CLAUDE_BIN.
+// Run: node claude-bridge.mjs [--origin https://other.page]      Settings: TROPHET_PORT, TROPHET_ORIGINS, TROPHET_MODEL, CLAUDE_BIN.
 import http from 'node:http';
 import os from 'node:os';
 import {spawn} from 'node:child_process';
-import {mkdirSync} from 'node:fs';
-import {resolve} from 'node:path';
+import {mkdirSync,existsSync,readFileSync} from 'node:fs';
+import {resolve,win32} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 // Only the published site by default. For the local preview: TROPHET_ORIGINS=http://localhost:8770,http://127.0.0.1:8770
@@ -17,6 +17,37 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // Tool names as the panel shows them. Anything else from Daily Trophet's MCP server is "other".
 const toolKind=name=>name==='WebSearch'?'search':name==='WebFetch'?'fetch':/get_story$/.test(name)?'story':/save_deep_dive$/.test(name)?'save':'other';
 const httpsUrl=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=2000?u.href:null}catch{return null}};
+
+// On Windows an npm install of Claude Code gives claude.cmd, which Node cannot start without a shell. Find claude.exe,
+// or the program the npm shim starts, and run that directly. Returns the command and the arguments that go before Claude's own.
+export function findClaude(bin,{platform=process.platform,path=process.env.PATH||'',exists=existsSync,read=file=>readFileSync(file,'utf8'),node=process.execPath}={}) {
+  if(platform!=='win32')return {command:bin,prefix:[]};
+  const named=/\.(exe|cmd)$/i.test(bin)?[bin]:[bin+'.exe',bin+'.cmd'];
+  const files=/[\\/]/.test(bin)?named:path.split(';').filter(Boolean).flatMap(dir=>named.map(name=>win32.join(dir,name)));
+  for(const file of files){
+    if(!exists(file))continue;
+    if(!/\.cmd$/i.test(file))return {command:file,prefix:[]};
+    let shim='';
+    try{shim=read(file);}catch(e){console.error('Bridge: could not read',file,e.message);continue;}
+    // The npm shim ends with "%dp0%\node_modules\...\cli.js" (or a claude.exe); an earlier "%dp0%\node.exe" is an optional local Node.
+    const target=[...shim.matchAll(/"%dp0%\\([^"%]+\.(?:js|mjs|cjs|exe))"/gi)].map(m=>m[1]).filter(name=>!/^node\.exe$/i.test(name)).pop();
+    const program=target&&win32.join(win32.dirname(file),target);
+    if(program&&exists(program))return /\.exe$/i.test(program)?{command:program,prefix:[]}:{command:node,prefix:[program]};
+  }
+  return {command:bin,prefix:[]};
+}
+
+// Pages that may use the bridge: the defaults (or TROPHET_ORIGINS) and every --origin on the command line.
+export function readOrigins(argv,env) {
+  const listed=env.TROPHET_ORIGINS?env.TROPHET_ORIGINS.split(',').map(s=>s.trim()).filter(Boolean):[...defaultOrigins];
+  for(let i=0;i<argv.length;i++)if(argv[i]==='--origin'){if(!argv[i+1])throw Error('--origin needs an address');listed.push(argv[++i]);}
+  return [...new Set(listed.map(value=>{
+    let origin='null';
+    try{origin=new URL(value).origin;}catch(e){throw Error(`Not a web page address: ${value} (${e.message})`);}
+    if(!/^https?:\/\//.test(origin))throw Error('Not a web page address: '+value);
+    return origin;
+  }))];
+}
 
 function systemPrompt(lang,story) {
   return [
@@ -37,10 +68,14 @@ function runClaude({message,lang,story,session,mcpUrl,model,bin,cwd,signal,send}
   return new Promise(done=>{
     let child,finished=false,buffer='',sessionId=session||null,wroteText=false;
     const finish=result=>{if(finished)return;finished=true;clearTimeout(timer);signal.removeEventListener('abort',stop);done({session:sessionId,...result});};
-    const stop=()=>{try{child?.kill()}catch{}finish({ok:false,error:'stopped'});};
-    const timer=setTimeout(()=>{try{child?.kill()}catch{}finish({ok:false,error:'timeout'});},limits.minutes*60000);
-    try{child=spawn(bin,args,{cwd,stdio:['pipe','pipe','pipe'],windowsHide:true});}
-    catch(e){return finish({ok:false,error:'claude-not-found'});}
+    const kill=()=>{try{child?.kill()}catch(e){console.error('Bridge: could not stop Claude Code',e.message);}};
+    const stop=()=>{kill();finish({ok:false,error:'stopped'});};
+    const timer=setTimeout(()=>{kill();finish({ok:false,error:'timeout'});},limits.minutes*60000);
+    const claude=findClaude(bin);
+    try{child=spawn(claude.command,[...claude.prefix,...args],{cwd,stdio:['pipe','pipe','pipe'],windowsHide:true});}
+    catch(e){console.error('Bridge: could not start Claude Code',e.message);return finish({ok:false,error:'claude-not-found'});}
+    // Decode as one stream, so a character split between two chunks (å, ä, ö) stays whole.
+    child.stdout.setEncoding('utf8');child.stderr.setEncoding('utf8');
     signal.addEventListener('abort',stop);
     child.on('error',e=>finish({ok:false,error:e.code==='ENOENT'?'claude-not-found':'claude-failed'}));
     let stderr='';child.stderr.on('data',d=>{if(stderr.length<2000)stderr+=d;});
@@ -51,7 +86,8 @@ function runClaude({message,lang,story,session,mcpUrl,model,bin,cwd,signal,send}
         const line=buffer.slice(0,end).trim();buffer=buffer.slice(end+1);
         if(!line)continue;
         let event;try{event=JSON.parse(line)}catch{continue}
-        if(event.session_id&&uuid.test(event.session_id))sessionId=event.session_id;
+        // The panel learns the conversation at once, so a turn the reader stops can still be continued.
+        if(event.session_id&&uuid.test(event.session_id)&&event.session_id!==sessionId){sessionId=event.session_id;send({type:'session',session:sessionId});}
         if(event.type==='stream_event'){
           const e=event.event||{};
           if(e.type==='content_block_start'&&e.content_block?.type==='tool_use')send({type:'tool',kind:toolKind(String(e.content_block.name||''))});
@@ -66,7 +102,7 @@ function runClaude({message,lang,story,session,mcpUrl,model,bin,cwd,signal,send}
       }
     });
     child.on('close',code=>{if(!finished){if(stderr.trim())console.error('Claude Code:',stderr.trim().slice(0,500));finish({ok:false,error:'claude-failed',detail:code===0?'':`exit ${code}`});}});
-    child.stdin.on('error',()=>{});
+    child.stdin.on('error',e=>console.error('Bridge: could not pass the question to Claude Code',e.message));
     child.stdin.end(message);
   });
 }
@@ -89,6 +125,7 @@ export function createBridge(options={}) {
     // application/json is not a "simple" content type, so the browser always asks first (the OPTIONS above).
     if(!/^application\/json\b/i.test(req.headers['content-type']||''))return reply(415,{error:'content-type'});
     let raw='';
+    req.setEncoding('utf8');
     for await(const chunk of req){raw+=chunk;if(raw.length>limits.body)return reply(413,{error:'too-large'});}
     let body;try{body=JSON.parse(raw)}catch{return reply(400,{error:'invalid'});}
     const message=typeof body?.message==='string'?body.message.trim():'';
@@ -103,7 +140,10 @@ export function createBridge(options={}) {
     const abort=new AbortController();
     res.on('close',()=>{if(!res.writableEnded)abort.abort();});
     res.writeHead(200,{...cors,'content-type':'application/x-ndjson; charset=utf-8','x-accel-buffering':'no'});
-    const send=event=>{if(!res.writableEnded&&!res.destroyed)res.write(JSON.stringify(event)+'\n');};
+    const send=event=>{
+      if(event.type==='session'){if(!uuid.test(event.session||''))return;sessions.add(event.session);}
+      if(!res.writableEnded&&!res.destroyed)res.write(JSON.stringify(event)+'\n');
+    };
     send({type:'start'});
     try{
       const result=await run({message,lang:body.lang,story,session,mcpUrl:origin+'/mcp',model:options.model||'sonnet',bin:options.bin||'claude',cwd:options.cwd||process.cwd(),signal:abort.signal,send});
@@ -116,7 +156,8 @@ export function createBridge(options={}) {
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const port=Number(process.env.TROPHET_PORT||8771);
-  const origins=process.env.TROPHET_ORIGINS?process.env.TROPHET_ORIGINS.split(',').map(s=>s.trim()).filter(Boolean):defaultOrigins;
+  let origins;
+  try{origins=readOrigins(process.argv.slice(2),process.env);}catch(e){console.error(e.message);process.exit(1);}
   // Claude Code keeps its conversations per folder; an empty folder of its own keeps project files and settings out.
   const cwd=resolve(os.homedir(),'.daily-trophet-bridge');
   mkdirSync(cwd,{recursive:true});
