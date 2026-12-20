@@ -4,7 +4,7 @@ The target Worker is `world-brief`, with the R2 bucket `world-brief` bound as `B
 
 ## Git integration
 
-The Cloudflare Workers Builds connection uses `sp1e/world-brief` with:
+The Cloudflare Workers Builds connection uses `sp1e/Daily-Trophet-personal-newsoutlet` (called `sp1e/world-brief` until December 2026) with:
 
 - Production branch: `main`.
 - Root directory: repository root.
